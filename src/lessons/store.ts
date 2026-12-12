@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { safeStorage } from '../store';
 import { validMazatrol } from '../programs';
+import { migrateFeedPerRev } from '../nc/mazatrol/model';
 import { progressKeys, validProgress, recordAttempt, mergeProgress } from './progress';
 import type { Progress, ProgressKey } from './progress';
 import type { LessonCheck } from '../nc/lessons/checker';
@@ -25,7 +26,11 @@ export function restoreLessons(value: unknown): Pick<LessonState, 'progress' | '
       if (!draft || typeof draft !== 'object') continue;
       const d = draft as Record<string, unknown>;
       if (key.endsWith(':eia') && d.kind === 'eia' && typeof d.source === 'string' && d.source.length <= 200000) result.drafts[key] = { kind: 'eia', source: d.source };
-      if (key.endsWith(':mazatrol') && d.kind === 'mazatrol' && validMazatrol(d.data)) result.drafts[key] = { kind: 'mazatrol', data: d.data };
+      if (key.endsWith(':mazatrol') && d.kind === 'mazatrol') {
+        // Drafts saved before FR became mm/rev are converted so the machine moves the same way.
+        const data = migrateFeedPerRev(d.data);
+        if (validMazatrol(data)) result.drafts[key] = { kind: 'mazatrol', data };
+      }
     }
   }
   return result;

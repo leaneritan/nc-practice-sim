@@ -28,7 +28,7 @@ describe('lesson journeys', { timeout: 20000 }, () => {
     await user.click(button(en.lessons.run));
     await screen.findByRole('heading', { name: `${en.lessons.result} · ${en.lessons.fail}` });
     expect(useLessons.getState().progress['face:mazatrol']?.attempts).toBe(1);
-    await user.click(button('3 · FACE MILL'));
+    await user.click(button('3 · FCE MILL'));
     const depth = screen.getByRole('spinbutton', { name: en.maz.fields.depth });
     fireEvent.change(depth, { target: { value: '1' } }); fireEvent.blur(depth);
     expect(screen.getByRole('heading', { name: `${en.lessons.result} · ${en.lessons.stale}` })).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('lesson journeys', { timeout: 20000 }, () => {
     await user.click(button(en.lessons.run)); await screen.findByRole('heading', { name: `${en.lessons.result} · ${en.lessons.pass}` });
     expect(useLessons.getState().progress['face:eia']?.best.passed).toBe(true);
     expect(useLessons.getState().progress['face:mazatrol']).toBeUndefined();
-    await user.click(button(`${en.maz.formats.mazatrol} · ${en.lessons.untried}`)); await user.click(button('3 · FACE MILL'));
+    await user.click(button(`${en.maz.formats.mazatrol} · ${en.lessons.untried}`)); await user.click(button('3 · FCE MILL'));
     expect(screen.getByRole('spinbutton', { name: en.maz.fields.depth })).toHaveValue(.5);
     await user.click(button(`${en.maz.formats.eia} · ${en.lessons.pass}`));
     expect(screen.getByLabelText(en.lessons.program)).toHaveValue(eiaFor(solutionProgram(lessons[0]!)));

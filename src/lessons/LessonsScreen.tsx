@@ -29,7 +29,7 @@ export default function LessonsScreen({ view, onView, onClose, onGuide }: {
   const { t } = useI18n(), l = t.lessons;
   const store = useLessons();
   const [id, setId] = useState<LessonId>('face'), [track, setTrack] = useState<Track>('mazatrol');
-  const [strict, setStrict] = useState(false), [checking, setChecking] = useState(false);
+  const [strict, setStrict] = useState(true), [checking, setChecking] = useState(false);
   const [attempt, setAttempt] = useState<{ key: string; draft: LessonDraft; strict: boolean; run: LessonRun } | null>(null);
   const [issueIndex, setIssueIndex] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null), resultHeading = useRef<HTMLHeadingElement>(null);

@@ -31,7 +31,7 @@ export const lessonEn = {
     tapPitch: 'The thread pitch is wrong. M8 here uses 1.25 mm: F = S × 1.25.', pilotBeforeTap: 'No deeper pilot was completed before tapping this hole. Drill the same XY to the specified pilot depth first.',
   } satisfies Record<CheckCode, string>,
   items: {
-    face: { title: '1 · Face the top 1 mm', learn: 'Cover the stock with overlapping passes and relate depth to the original top.', hint: 'Set FACE MILL depth to 1 and regenerate its tool row (T4 Ø50). For EIA, finish every facing pass at Z−1. Keep safe clearance before XY moves.' },
+    face: { title: '1 · Face the top 1 mm', learn: 'Cover the stock with overlapping passes and relate depth to the original top.', hint: 'Set the FCE MILL (face milling) unit depth to 1 and regenerate its tool row (T4 Ø50). For EIA, finish every facing pass at Z−1. Keep safe clearance before XY moves.' },
     drill: { title: '2 · Drill four holes', learn: 'Spot, drill and repeat coordinates using a modal canned cycle.', hint: 'Four corners: (20,15), (80,15), (80,45), (20,45). Spot Ø7.3 with T6 at Z−3.65, drill Ø6.8 with T2 to Z−8. In Mazatrol use SQR 60×30; delete the original PT. In EIA: one G98 G81, then XY lines, then G80.' },
     tap: { title: '3 · Tap M8 ×4', learn: 'Use a 90° spot, a deeper blind pilot and the correct tapping pitch.', hint: 'Same four corners as lesson 2. TAPPING Ø8, depth10, pitch1.25; regenerate tools. Spot Ø8.5 (Z−4.25), drill Ø6.8 to Z−14.44, then tap to Z−10. Pilot depth = 10 + 0.3×8 + 0.3×6.8. EIA uses G84 and F/S=1.25.' },
     pocket: { title: '4 · Pocket 40 × 20, depth 5', learn: 'Mill a bounded pocket with ramp entry, overlapping passes and rounded inside corners.', hint: 'POCKET X30 Y20, width40 height20, top0 depth5, T1 Ø6 (R3 corners). Regenerate tools and use ramp entry. EIA must clear the whole pocket, not just trace its boundary; plunge-only Z moves use 30% feed.' },
@@ -70,7 +70,7 @@ export const lessonJa: typeof lessonEn = {
     tapPitch: 'ねじピッチが違います。この課題のM8は1.25 mmなのでF＝S×1.25です。', pilotBeforeTap: 'タップ加工前に、同じ位置のより深い下穴が完成していません。先に指定深さまで下穴加工してください。',
   },
   items: {
-    face: { title: '1・上面を1 mm面削り', learn: '重なりのあるパスで全面を加工し、元の上面と切込み深さの関係を学びます。', hint: 'FACE MILLの深さを1にし工具を再展開（T4 Ø50）。EIAでは面削りの各パスをZ−1にします。XY移動の前に退避高さを確保してください。' },
+    face: { title: '1・上面を1 mm面削り', learn: '重なりのあるパスで全面を加工し、元の上面と切込み深さの関係を学びます。', hint: 'FCE MILL（正面フライス）ユニットの深さを1にし工具を再展開（T4 Ø50）。EIAでは面削りの各パスをZ−1にします。XY移動の前に退避高さを確保してください。' },
     drill: { title: '2・4穴のドリル加工', learn: 'スポット・穴あけとモーダル固定サイクルによる位置繰返しを学びます。', hint: '4隅(20,15)・(80,15)・(80,45)・(20,45)。T6でスポットØ7.3（Z−3.65）、T2 Ø6.8で先端Z−8。MazatrolはSQR 60×30を使い元のPTを削除。EIAは最初にG98 G81、続いてXY行、最後にG80。' },
     tap: { title: '3・M8タップ×4', learn: '90°スポット、止まりねじより深い下穴、正しいピッチを学びます。', hint: '位置は課題2と同じ。TAPPING Ø8・深さ10・ピッチ1.25で工具を再展開。スポットØ8.5（Z−4.25）、Ø6.8下穴をZ−14.44、タップをZ−10。下穴深さ＝10＋0.3×8＋0.3×6.8。EIAはG84、F/S＝1.25。' },
     pocket: { title: '4・40×20、深さ5のポケット', learn: 'ランプ進入・重なるパス・内隅Rを含むポケット加工を学びます。', hint: 'POCKET X30 Y20・幅40高さ20・上面0深さ5・T1 Ø6（隅R3）。工具を再展開しランプ進入を使います。EIAは外周だけでなく内部全体を除去。突込みのみのZ送りは切削送りの30%。' },

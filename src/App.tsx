@@ -25,7 +25,7 @@ import { parseProgram } from './nc';
 import type { InterpreterOptions, Vec3 } from './nc';
 import { activeWorkShift, machineToWork } from './nc/coordinates';
 import { createMachine, cycleStart, distanceRemaining, feedHold, locked, manualMove, motionRate, currentSegment,
-  resetMachine, setControls, setCoolant, setMode, tickMachine, visibleSegments } from './nc/machine';
+  emergencyStop, resetMachine, setControls, setCoolant, setMode, tickMachine, visibleSegments } from './nc/machine';
 
 const LessonsScreen = lazy(() => import('./lessons/LessonsScreen'));
 const Guide = lazy(() => import('./guide/Guide'));
@@ -221,6 +221,7 @@ export default function App() {
       <ControlPanel help={<HelpButton chapter="controls" onOpen={openGuide} />} machine={machine} mode={mode => { setJogInput(null); setMachine(current => setMode(current, mode)); setScreen(['EDIT', 'MDI'].includes(mode) ? 'PROGRAM' : 'POSITION'); }}
         start={() => { setMachine(current => expansion?.issues.length && current.mode !== 'MDI' ? { ...current, status: 'alarm', alarms: [{ code: 'unitParameters', line: 0, detail: expansion.issues[0]!.unit }] } : cycleStart(current, current.mode === 'MDI' ? mdi : memorySource, current.mode === 'MDI' ? { ...options, sourceUnits: undefined } : options)); setScreen('POSITION'); }}
         hold={() => { setJogInput(null); setMachine(feedHold); }} reset={() => { setJogInput(null); setMachine(resetMachine); }}
+        emergency={() => { setJogInput(null); setMachine(emergencyStop); setScreen('POSITION'); }}
         controls={changes => setMachine(current => setControls(current, changes))} coolant={() => setMachine(setCoolant)} handle={handle} setHandle={setHandle}
         optional={enabled => { store.setOptionalStop(enabled); setMachine(current => setControls(current, { optionalStop: enabled })); }}
         jog={(axis, direction) => setMachine(current => manualMove(current, axis, direction, handle, options))} setJog={setJogInput} />

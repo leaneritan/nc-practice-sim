@@ -67,7 +67,7 @@ describe('Phase 2 page flows', () => {
     expect(screen.getByRole('textbox')).toHaveValue('G0 X10');
     expect(screen.getByRole('img', { name: ja.xyCanvas })).toBeVisible();
   });
-  it('persists settings and defaults old Phase 1 storage to non-strict input', async () => {
+  it('persists settings and turns strict decimal input on for old saved settings', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('checkbox', { name: en.strictDecimals }));
@@ -78,10 +78,18 @@ describe('Phase 2 page flows', () => {
     localStorage.setItem('nc-practice-phase1', saved!);
     await act(() => useAppStore.persist.rehydrate());
     expect(screen.getByRole('checkbox', { name: en.strictDecimals })).toBeChecked();
-    localStorage.setItem('nc-practice-phase1', JSON.stringify({ state: { language: 'en', program: 'G0 X10' }, version: 0 }));
+    // Strict input is the default now: old storage (version 0) is switched on once, with or without the field.
+    for (const state of [{ language: 'en', program: 'G0 X10' }, { language: 'en', program: 'G0 X10', strictDecimals: false }]) {
+      act(() => useAppStore.setState({ strictDecimals: false }));
+      localStorage.setItem('nc-practice-phase1', JSON.stringify({ state, version: 0 }));
+      await act(() => useAppStore.persist.rehydrate());
+      expect(screen.getByRole('checkbox', { name: en.strictDecimals })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: en.optionalStop })).not.toBeChecked();
+    }
+    // A choice saved after the change is kept.
+    localStorage.setItem('nc-practice-phase1', JSON.stringify({ state: { language: 'en', program: 'G0 X10', strictDecimals: false }, version: 1 }));
     await act(() => useAppStore.persist.rehydrate());
     expect(screen.getByRole('checkbox', { name: en.strictDecimals })).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: en.optionalStop })).not.toBeChecked();
   });
   it('pauses tapping at M00, continues through reversals and disables Continue after edits', async () => {
     useAppStore.setState({ program: en.samples.tapping.program });

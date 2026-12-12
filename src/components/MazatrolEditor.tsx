@@ -13,6 +13,7 @@ import type {
 } from "../nc/mazatrol/model";
 import {
   autoTools,
+  cuttingData,
   newShape,
   newUnit,
   shapeKinds,
@@ -456,8 +457,8 @@ export function MazatrolEditor({
                   pocket: 1,
                   diameter: 6,
                   depthPass: 1,
-                  speed: 120,
-                  feed: 300,
+                  speed: cuttingData.endMill.speed,
+                  feed: cuttingData.endMill.fr,
                 },
               ])
             }

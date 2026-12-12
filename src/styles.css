@@ -104,6 +104,12 @@ button:disabled { opacity: .45; cursor: default; }
 .start-key { background: #347140; color: #fff; border-color: #224d29 !important; }
 .hold-key { background: #f5cc62; color: #45350f; border-color: #b0903c !important; }
 .reset-key { background: #eee9e1; color: #773e2c; }
+/* 非常停止 (emergency stop): red mushroom head on a yellow ring, as on real machine panels. */
+.cycle-keys .estop-key { display: flex; align-items: center; justify-content: center; gap: 10px; background: #f3d23a; color: #5b0d06; border-color: #a88b14; }
+.estop-mushroom { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6a5c, #c4160b 60%, #7d0b04); box-shadow: 0 2px 0 #5b0d06; }
+.cycle-keys .estop-key[aria-pressed="true"] { background: #c4160b; color: #fff; }
+.cycle-keys .estop-key[aria-pressed="true"] .estop-mushroom { transform: scale(.85); box-shadow: none; }
+.estop-hint { margin: 0; color: #9b1a10; font-weight: 700; font-size: .85rem; }
 .switch-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; font-size: .69rem; font-weight: 650; }
 .switch-keys label { display: flex; gap: 5px; align-items: center; }
 .switch-keys input, .strict-setting input { accent-color: #416d34; width: 17px; height: 17px; }

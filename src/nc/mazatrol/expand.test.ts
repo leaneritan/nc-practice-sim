@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   autoTools,
   blankMazatrol,
+  migrateFeedPerRev,
   newShape,
   newUnit,
   sampleMazatrol,
@@ -106,8 +107,49 @@ describe("automatic tool sequence", () => {
       ["drill", 6.8, 2],
       ["tap", 8, 3],
     ]);
+    // FR is mm/rev, so a tap's FR is simply its pitch; the EIA F is rpm × pitch.
     const r = u.tools[2]!;
-    expect(r.feed).toBe(Math.round((r.speed * 1000) / (Math.PI * 8)) * 1.25);
+    expect(r.feed).toBe(1.25);
+    const rpm = Math.round((r.speed * 1000) / (Math.PI * 8));
+    expect(expandMazatrol(pack(u), tools).source).toContain(`F${rpm * 1.25}`);
+  });
+  it("uses aluminium starting values in a realistic mm/rev range", () => {
+    const rows = [
+      ...autoTools(newUnit("TAPPING", "t"), "A5052", tools),
+      ...autoTools(newUnit("FACE MILL", "f"), "A5052", tools),
+      ...autoTools(newUnit("POCKET", "p"), "A5052", tools),
+    ];
+    for (const r of rows.filter((r) => r.kind !== "tap")) {
+      expect(r.feed).toBeGreaterThanOrEqual(0.05);
+      expect(r.feed).toBeLessThanOrEqual(0.5);
+    }
+    // Carbide end mills and face mills run far faster in aluminium than drills do.
+    const speed = (kind: string) => rows.find((r) => r.kind === kind)!.speed;
+    expect(speed("faceMill")).toBeGreaterThan(speed("drill"));
+    expect(speed("endMill")).toBeGreaterThan(speed("drill"));
+  });
+  it("rejects a mill FR that looks like a mm/min value", () => {
+    const u = prepared("POCKET");
+    u.tools = u.tools.map((r) => ({ ...r, feed: 300 }));
+    expect(expandMazatrol(pack(u), tools).issues[0]?.code).toBe("feedPerRev");
+  });
+  it("migrates version-2 mm/min rows to mm/rev without changing the emitted feed", () => {
+    const u = prepared("DRILLING");
+    const v3 = pack(u);
+    const rpm = (r: { speed: number; diameter: number }) =>
+      Math.min(12000, Math.round((r.speed * 1000) / (Math.PI * r.diameter)));
+    const v2 = {
+      ...v3,
+      version: 2,
+      units: v3.units.map((unit) =>
+        "tools" in unit
+          ? { ...unit, tools: unit.tools.map((r) => ({ ...r, feed: Math.round(rpm(r) * r.feed) })) }
+          : unit,
+      ),
+    };
+    const migrated = migrateFeedPerRev(v2) as typeof v3;
+    expect(migrated.version).toBe(3);
+    expect(expandMazatrol(migrated, tools).source).toBe(expandMazatrol(v3, tools).source);
   });
   it.each(["A5052", "S45C", "SUS304", "SS400"] as Material[])(
     "material %s has usable practice speeds",
@@ -427,7 +469,7 @@ describe("feature diameter validation", () => {
         diameter: 6.8,
         depthPass: 3,
         speed: 60,
-        feed: 120,
+        feed: 0.12,
       },
     ];
     expect(expandMazatrol(pack(u), tools).issues[0]?.code).toBe("diameter");

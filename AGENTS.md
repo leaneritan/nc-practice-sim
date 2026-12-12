@@ -1,5 +1,8 @@
 # NC Practice Simulator (Mazak / Mazatrol style) — project brief
 
+Read this with `NOTES.md`, which records what changed, why, and what is open.
+Claude builds this project now (Codex is no longer used).
+
 ## Who this is for
 I am a web developer (TypeScript/React) starting a job at a Japanese precision machining company
 (high-mix, low-volume prototype parts, mostly aluminium A5052, also stainless/steel).
@@ -33,7 +36,7 @@ It is a learning simulator, not a real CAM/CNC tool. Mainly used on a PC/laptop 
 - Selectable later: small vertical MC (X 560 / Y 410 / Z 460) and a long-bed machine (X 3048 / Y 510 / Z 510).
 - Table with a vise holding a stock block (default 100 × 60 × 20 mm, A5052).
 - Tool magazine (ATC) ~20 pockets. TOOL DATA screen per tool: pocket no., tool name
-  (END MILL, FACE MILL, CENTER DRILL, DRILL, TAP, REAMER, CHAMFER CUTTER, BALL END MILL),
+  (END MILL, FACE MILL, CTR-DR = spot drill (スポットドリル, supotto doriru), DRILL, TAP, REAMER, CHAMFER CUTTER, BALL END MILL),
   nominal diameter, actual diameter, length, life.
 
 ## Program type 1 — Mazatrol conversational (simplified, Mazatrol-like)
@@ -45,10 +48,12 @@ Programs are built from UNITS, filled in as forms/tables (not typed text):
   CIR (circle pattern), with spacing and count.
 - LINE machining units: LINE CTR / LINE RGT / LINE LFT / LINE OUT / LINE IN, CHMF RGT etc.
   Shape rows: LINE and ARC segments (like a simple contour editor).
-- FACE machining units: FACE MILL, TOP EMIL, POCKET, STEP, SLOT.
+- FACE machining units: FCE MILL (shown as FCE MILL; stored as `"FACE MILL"` in data), TOP EMIL, POCKET, STEP, SLOT.
 - END unit.
-- Each unit has a TOOL SEQUENCE (tool, nominal Ø, depth/pass, cutting speed C-SP, feed FR) that is
-  auto-filled from material + tool ("自動工具展開", automatic tool sequence) and editable.
+- Each unit has a TOOL SEQUENCE (tool, nominal Ø, depth/pass, cutting speed C-SP in m/min, feed FR in **mm/rev**
+  — feed per revolution, as on the real Mazatrol tool sequence) that is auto-filled from material + tool
+  ("自動工具展開", automatic tool sequence) and editable. A tap's FR equals its pitch. Generated EIA uses G94 with
+  F = rpm × FR (mm/min). Starting values: `cuttingData` × `materialFactors` in `src/nc/mazatrol/model.ts`.
 - Expand units into a toolpath (internally reuse the G-code motion model).
 - "Shape check" (形状チェック) screen that draws the shapes before running.
 Note in UI: this is a simplified imitation for learning; real Mazatrol screens differ by version
@@ -63,7 +68,8 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
 
 ## Control panel (Mazak-like, simplified)
 - Mode keys: ZERO RETURN, RAPID, JOG, HANDLE (×1/×10/×100), TAPE (disabled), MDI, MEMORY, EDIT.
-- CYCLE START, FEED HOLD, RESET, SINGLE BLOCK, DRY RUN, OPTIONAL STOP, COOLANT.
+- CYCLE START, FEED HOLD, RESET, 非常停止 (hijō teishi, EMERGENCY STOP), SINGLE BLOCK, DRY RUN, OPTIONAL STOP, COOLANT.
+- Strict decimal input is ON by default (X10 = 0.010 mm, X10. = 10 mm), like a real control.
 - Overrides: feed 0–150 %, rapid 25/50/100 %, spindle 50–120 %.
 - Screens (menu keys along the bottom): POSITION (work / machine / remaining distance, current unit or block),
   PROGRAM (Mazatrol unit editor or G-code editor), SHAPE CHECK, TOOL DATA, WORK OFFSET, ALARM.
@@ -91,20 +97,29 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
 ## Non-goals
 No real machine connection, no export to real machines, no CAM, no accounts.
 
-## Roadmap (do ONE phase per task)
+## Roadmap
+Phases 1–6B are done (built with Codex up to Nov 2026). Dec 2026: Claude's review fixes (see `NOTES.md`).
 1. Project setup, i18n (EN/JA + <Term> + glossary), and the G-code parser + interpreter in src/nc/
-   with tests. Minimal page: textarea + Run → list of motion segments.
-2. 2D path view (XY / XZ), stock + vise outlines, 3 sample G-code programs.
+   with tests. Minimal page: textarea + Run → list of motion segments. ✓
+2. 2D path view (XY / XZ), stock + vise outlines, 3 sample G-code programs. ✓
 3. Control panel + POSITION / PROGRAM / TOOL DATA / WORK OFFSET / ALARM screens; MEMORY run with
-   single block, feed hold, overrides; MDI; JOG / HANDLE.
-4. 3D heightmap stock removal + tool magazine + all alarms.
+   single block, feed hold, overrides; MDI; JOG / HANDLE. ✓
+4. 3D heightmap stock removal + tool magazine + all alarms. ✓
 5. Mazatrol unit editor (COMMON, WPC, DRILLING, TAPPING, RGH CBOR, FACE MILL, POCKET, LINE OUT, END),
-   automatic tool sequence, SHAPE CHECK, expansion to toolpath.
-6. Lessons 1–7 with automatic checks and progress page.
-7. (Later) NC lathe / multi-tasking mode (Mazak QUICK TURN / INTEGREX style).
+   automatic tool sequence, SHAPE CHECK, expansion to toolpath. ✓
+6. Lessons 1–7 with automatic checks and progress page. ✓
+7. (Later) NC lathe / multi-tasking mode (Mazak QUICK TURN / INTEGREX style). Waits on which machine
+   the user starts on at the new job.
 
-## Working rules for the coding agent
-- Do only the phase I ask for; keep earlier features working.
+## Working rules
+- Plan each change with the user first; work only after they say start.
+- Work on a branch and open a pull request; never merge. Merging `main` deploys to Vercel
+  (nc-practice-sim.vercel.app); every PR gets a Vercel preview link to try first.
+- Keep earlier features working: `npm test` (Vitest) and `npm run build` must pass.
 - Add or extend unit tests for every parser/interpreter/expansion change.
-- No UI text outside the i18n files.
-- End each task with: what changed, how to test it by hand, what is not done yet.
+- No UI text outside the i18n files. After editing `src/guide/*.md`, run `npm run guide:export`
+  (a test checks `docs/guide-*.md` match).
+- If saved data changes meaning, bump its version and migrate old data so nothing moves differently
+  (example: Mazatrol data version 3, FR mm/min → mm/rev).
+- Never put company material (real drawings, programs, customer names, photos) in this public repo.
+- Record each change in `NOTES.md`: what changed, why, how to check it by hand, what is not done.

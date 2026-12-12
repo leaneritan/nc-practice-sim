@@ -12,7 +12,7 @@ export type AlarmCode =
   | 'missingOffset' | 'arcDefinition' | 'arcGeometry' | 'cycleParameters'
   | 'spindleStopped' | 'rapidStock' | 'viseCollision' | 'belowStock' | 'lengthRequired'
   | 'travelLimit' | 'toolMissing' | 'pocketDiameter' | 'toolChangeUnsafe'
-  | 'cycleFrameChange' | 'unexpectedWord' | 'limit' | 'configuration' | 'tappingSpindle';
+  | 'cycleFrameChange' | 'unexpectedWord' | 'limit' | 'configuration' | 'tappingSpindle' | 'emergencyStop';
 export interface Alarm {
   code: AlarmCode;
   /** Physical source line, not the optional N word. Line 0 denotes configuration. */

@@ -21,7 +21,9 @@ export interface ToolRow {
   pocket: number;
   diameter: number;
   depthPass: number;
+  /** C-SP: cutting speed at the tool edge, m/min. */
   speed: number;
+  /** FR: feed per spindle revolution, mm/rev (as on the Mazatrol tool sequence). */
   feed: number;
   /** Optional total depth override for point machining; otherwise derived from the feature. */
   depth?: number;
@@ -55,8 +57,12 @@ export type Unit =
   | (Cut & { kind: "LINE OUT"; start: XY; edges: Edge[] })
   | (Base & { kind: "END" });
 export type CuttingUnit = Extract<Unit, { tools: ToolRow[] }>;
+/**
+ * Data version. 1: WPC relative to G54. 2: WPC in machine coordinates, FR in mm/min.
+ * 3: FR in mm/rev, like the real Mazatrol tool sequence.
+ */
 export interface MazatrolProgram {
-  version: 2;
+  version: 3;
   units: Unit[];
   extensions?: Record<string, unknown>;
 }
@@ -112,7 +118,7 @@ export function newUnit(kind: CuttingUnit["kind"], id: string): CuttingUnit {
 }
 export function blankMazatrol(): MazatrolProgram {
   return {
-    version: 2,
+    version: 3,
     units: [
       { id: "common", kind: "COMMON", material: "A5052", initialZ: 15 },
       { id: "wpc", kind: "WPC", ...defaultWorkOrigin(), theta: 0 },
@@ -137,13 +143,41 @@ export function pointDepth(
   }
   return unit.depth;
 }
-/** Starting values for practice, not validated machining recommendations. FR is mm/min. */
+/** Spindle speed the control would use for a row: rpm = 1000 × C-SP / (π × D), capped at 12 000. */
+export function rowRpm(row: Pick<ToolRow, "speed" | "diameter">): number {
+  return Math.min(12000, Math.round((row.speed * 1000) / (Math.PI * row.diameter)));
+}
+/**
+ * Practice starting values for A5052 with carbide cutters and HSS spiral taps.
+ * They sit in the middle-to-low part of typical tool-maker catalogue ranges for aluminium
+ * (e.g. carbide drills in wrought aluminium are listed around 0.17–0.25 mm/rev), so a
+ * beginner's program is believable but not aggressive. Real values come from the tool
+ * maker's catalogue and the shop. C-SP is m/min; FR is mm/rev (feed per revolution).
+ */
+export const cuttingData: Record<ToolKind, { speed: number; fr: number }> = {
+  centerDrill: { speed: 80, fr: 0.1 },
+  drill: { speed: 100, fr: 0.15 },
+  tap: { speed: 15, fr: 0 }, // a tap's FR is always its pitch
+  reamer: { speed: 40, fr: 0.2 },
+  faceMill: { speed: 500, fr: 0.4 },
+  endMill: { speed: 220, fr: 0.12 },
+  ballMill: { speed: 200, fr: 0.08 },
+  chamfer: { speed: 150, fr: 0.1 },
+};
+/** Harder materials need lower cutting speed and a lighter feed per revolution. */
+export const materialFactors: Record<Material, { speed: number; feed: number }> = {
+  A5052: { speed: 1, feed: 1 },
+  S45C: { speed: 0.4, feed: 0.7 },
+  SUS304: { speed: 0.25, feed: 0.6 },
+  SS400: { speed: 0.45, feed: 0.75 },
+};
+/** Starting values for practice, not validated machining recommendations. FR is mm/rev. */
 export function autoTools(
   unit: CuttingUnit,
   material: Material,
   tools: CuttingTool[],
 ): ToolRow[] {
-  const factor = { A5052: 1, S45C: 0.45, SUS304: 0.25, SS400: 0.5 }[material];
+  const factor = materialFactors[material];
   // The tool body must be large enough to produce the requested 90° chamfer.
   const spotDiameter = "diameter" in unit ? unit.diameter + 0.5 : 0;
   const spotTool = tools
@@ -173,22 +207,8 @@ export function autoTools(
             ? [["faceMill", 50]]
             : [["endMill", 6]];
   return specs.map(([kind, diameter]) => {
-    const speed = Math.round(
-      {
-        centerDrill: 40,
-        drill: 60,
-        tap: 12,
-        reamer: 20,
-        faceMill: 150,
-        endMill: 120,
-        ballMill: 100,
-        chamfer: 60,
-      }[kind] * factor,
-    );
-    const rpm = Math.min(
-      12000,
-      Math.round((speed * 1000) / (Math.PI * diameter)),
-    );
+    const data = cuttingData[kind];
+    const speed = Math.max(1, Math.round(data.speed * factor.speed));
     return {
       kind,
       diameter,
@@ -198,17 +218,42 @@ export function autoTools(
         )?.pocket ?? 0,
       depthPass: kind === "centerDrill" ? 1 : kind === "drill" ? 3 : 1,
       speed,
+      // A tap must advance exactly one pitch per turn, whatever the material.
       feed:
         unit.kind === "TAPPING" && kind === "tap"
-          ? rpm * unit.pitch
-          : Math.max(
-              10,
-              Math.round(
-                rpm * (kind === "endMill" || kind === "faceMill" ? 0.08 : 0.04),
-              ),
-            ),
+          ? unit.pitch
+          : Math.max(0.01, Math.round(data.fr * factor.feed * 100) / 100),
     };
   });
+}
+/**
+ * Version 2 stored FR in mm/min. Convert each row to mm/rev with the row's own rpm,
+ * so the machine moves exactly as before. Taps become their pitch.
+ */
+export function migrateFeedPerRev(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+  const p = value as { version?: unknown; units?: unknown };
+  if (p.version !== 2 || !Array.isArray(p.units)) return value;
+  return {
+    ...p,
+    version: 3,
+    units: p.units.map((u) => {
+      if (!u || typeof u !== "object" || !Array.isArray((u as { tools?: unknown }).tools)) return u;
+      const unit = u as { kind?: unknown; pitch?: unknown; tools: unknown[] };
+      return {
+        ...unit,
+        tools: unit.tools.map((r) => {
+          if (!r || typeof r !== "object") return r;
+          const row = r as Record<string, unknown>;
+          const { speed, diameter, feed } = row;
+          if (typeof speed !== "number" || typeof diameter !== "number" || typeof feed !== "number" || !(speed > 0) || !(diameter > 0)) return r;
+          if (unit.kind === "TAPPING" && row.kind === "tap" && typeof unit.pitch === "number") return { ...row, feed: unit.pitch };
+          const rpm = rowRpm({ speed, diameter });
+          return { ...row, feed: rpm > 0 ? Math.max(0.001, Number((feed / rpm).toFixed(4))) : feed };
+        }),
+      };
+    }),
+  };
 }
 export function sampleMazatrol(tools: CuttingTool[]): MazatrolProgram {
   const p = blankMazatrol();
