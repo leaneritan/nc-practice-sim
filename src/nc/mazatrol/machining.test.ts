@@ -5,6 +5,7 @@ import {
   blankMazatrol,
   newUnit,
   pointDepth,
+  rowRpm,
   sampleMazatrol,
 } from "./model";
 import type { CuttingUnit, PointKind } from "./model";
@@ -247,13 +248,14 @@ describe("pocket entry and modal cycle output", () => {
     if (unit.kind !== "POCKET") throw Error();
     unit.entry = "plunge";
     unit.tools = autoTools(unit, "A5052", tools);
-    const feed = unit.tools[0]!.feed;
+    // FR is mm/rev; the generated EIA feeds at rpm × FR mm/min.
+    const feed = Math.round(rowRpm(unit.tools[0]!) * unit.tools[0]!.feed);
     const program = pack(unit);
     expect(validMazatrol(program)).toBe(true);
     const result = runProgram(expandMazatrol(program, tools).source, options());
     expect(result.alarms).toEqual([]);
     for (const s of result.segments.filter((s) => s.kind === "linear")) {
-      expect(s.feed).toBe(s.to.z < s.from.z ? feed * 0.3 : feed);
+      expect(s.feed).toBe(s.to.z < s.from.z ? Math.round(feed * 0.3) : feed);
     }
     unit.entry = "ramp";
     const ramp = runProgram(expandMazatrol(program, tools).source, options());

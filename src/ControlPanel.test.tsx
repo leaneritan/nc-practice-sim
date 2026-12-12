@@ -41,6 +41,23 @@ describe('Phase 3 control panel', () => {
     expect(position('machine')).toBeCloseTo(2); expect(position('remaining')).toBe(0);
     expect(button('EDIT')).toBeEnabled();
   });
+  it('非常停止 stops a run; RESET works only after the button is released', async () => {
+    const u = user(); render(<App />);
+    await u.click(button('MEMORY')); await u.click(button('CYCLE START')); advance(1000);
+    const stop = button(en.panel.emergencyStop);
+    await u.click(stop);
+    expect(stop).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(en.panel.emergencyHint)).toBeVisible();
+    expect(button('RESET')).toBeDisabled();
+    expect(button('CYCLE START')).toBeDisabled();
+    const x = position('machine');
+    advance(3000);
+    expect(position('machine')).toBe(x);
+    await u.click(stop);
+    expect(stop).toHaveAttribute('aria-pressed', 'false');
+    await u.click(button('RESET'));
+    expect(button('CYCLE START')).toBeEnabled();
+  });
   it('SINGLE BLOCK advances source blocks instead of all motions at once', async () => {
     useAppStore.setState({ program: 'G0 X1.\nX2.\nM30' });
     const u = user(); render(<App />);

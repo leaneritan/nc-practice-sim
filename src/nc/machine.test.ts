@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createMachine, cycleStart, tickMachine, feedHold, resetMachine, setMode, setControls, setCoolant, locked,
+import { createMachine, cycleStart, emergencyStop, tickMachine, feedHold, resetMachine, setMode, setControls, setCoolant, locked,
   manualMove, currentSegment, visibleSegments, distanceRemaining, motionRate, segmentLength, pointOnSegment } from './machine';
 import type { Machine, MachineMode } from './machine';
 import { activeWorkShift, machineToWork, segmentInWorkCoordinates } from './coordinates';
@@ -261,5 +261,26 @@ describe('manual JOG / RAPID / HANDLE / ZERO RETURN', () => {
     state.position.x = 10; state.distance = 'incremental'; state.motion = 1; state.feed = 100;
     const result = runProgram('X5.', { initialModalState: state });
     expect(result.state.position.x).toBe(15); expect(state.position.x).toBe(10);
+  });
+});
+
+describe('非常停止 (emergency stop)', () => {
+  it('stops motion, spindle and coolant at once and blocks RESET until released', () => {
+    let m = tickMachine(start('S1000 M03 M08\nG1 X60. F60'), 1000);
+    expect(m.status).toBe('running');
+    const at = m.state.position.x;
+    m = emergencyStop(m);
+    expect(m).toMatchObject({ emergency: true, status: 'alarm', session: null, alarms: [{ code: 'emergencyStop' }] });
+    expect(m.state.spindle).toBe('off');
+    expect(m.state.coolant).toBe(false);
+    expect(tickMachine(m, 5000).state.position.x).toBe(at);
+    expect(resetMachine(m)).toBe(m);
+    expect(setMode(m, 'JOG')).toBe(m);
+    expect(cycleStart(m, 'G1 X10. F60', {})).toBe(m);
+    m = emergencyStop(m);
+    expect(m).toMatchObject({ emergency: false, status: 'alarm' });
+    m = resetMachine(m);
+    expect(m).toMatchObject({ status: 'idle', alarms: [] });
+    expect(m.state.position.x).toBe(at);
   });
 });

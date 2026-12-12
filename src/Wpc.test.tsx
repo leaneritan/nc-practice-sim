@@ -5,7 +5,7 @@ import App from './App';
 import { defaultOffsets, defaultTools } from './setup';
 import { useAppStore } from './store';
 import { usePrograms } from './programs';
-import { sampleMazatrol } from './nc/mazatrol/model';
+import { rowRpm, sampleMazatrol } from './nc/mazatrol/model';
 import { en } from './i18n/en';
 
 beforeEach(() => {
@@ -22,13 +22,15 @@ describe('WPC in the program editor and machine screens', { timeout: 15000 }, ()
   it('persists the one-time legacy conversion using the current saved G54, even after rehydration', async () => {
     const offsets = defaultOffsets(); offsets[54] = { x: -650, y: -310, z: -380 };
     useAppStore.setState({ workOffsets: offsets });
-    const legacy = { ...sampleMazatrol(defaultTools()), version: 1 };
+    const current = sampleMazatrol(defaultTools());
+    // Version 1 stored FR in mm/min (rpm × mm/rev).
+    const legacy = { ...current, version: 1, units: current.units.map(u => 'tools' in u ? { ...u, tools: u.tools.map(r => ({ ...r, feed: rowRpm(r) * r.feed })) } : u) };
     legacy.units[1] = { id: 'wpc', kind: 'WPC', x: 20, y: -5, z: -1, theta: 30 };
     localStorage.setItem('nc-practice-programs-v1', JSON.stringify({ version: 0, state: { activeId: 'old', documents: [{ id: 'old', name: 'Old part', kind: 'mazatrol', data: legacy }] } }));
     await usePrograms.persist.rehydrate();
     const saved = JSON.parse(localStorage.getItem('nc-practice-programs-v1')!);
-    expect(saved.version).toBe(2);
-    expect(saved.state.documents[0].data).toMatchObject({ version: 2, units: [expect.anything(), { id: 'wpc', kind: 'WPC', x: -630, y: -315, z: -381, theta: 30 }, ...legacy.units.slice(2)] });
+    expect(saved.version).toBe(3);
+    expect(saved.state.documents[0].data).toMatchObject({ version: 3, units: [expect.anything(), { id: 'wpc', kind: 'WPC', x: -630, y: -315, z: -381, theta: 30 }, ...current.units.slice(2)] });
     useAppStore.getState().setWorkOffset(54, 'x', -800);
     await usePrograms.persist.rehydrate();
     expect(usePrograms.getState().documents).toEqual(saved.state.documents);

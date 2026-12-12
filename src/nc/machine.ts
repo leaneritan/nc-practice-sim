@@ -23,20 +23,35 @@ export interface Machine {
   segments: MotionSegment[]; events: ProgramEvent[]; alarms: Alarm[];
   session: Session | null; line: number; programNumber: number | null;
   coolantOverride: boolean | null;
+  /** 非常停止 (hijō teishi) button latched in. While true, nothing moves and RESET cannot clear the alarm. */
+  emergency?: boolean;
 }
 export function createMachine(position: Vec3 = { x: 0, y: 0, z: 0 }): Machine {
   return { stock: createStock(), mode: 'EDIT', status: 'idle', state: initialState(position),
     controls: { feed: 100, rapid: 100, spindle: 100, singleBlock: false, dryRun: false, optionalStop: false },
-    segments: [], events: [], alarms: [], session: null, line: 0, programNumber: null, coolantOverride: null };
+    segments: [], events: [], alarms: [], session: null, line: 0, programNumber: null, coolantOverride: null, emergency: false };
 }
 export function locked(machine: Machine) {
   return ['running', 'held', 'singleBlock', 'programStop'].includes(machine.status);
 }
 export function resetMachine(machine: Machine): Machine {
+  // Like a real control, RESET does nothing until the emergency-stop button is released.
+  if (machine.emergency) return machine;
   return { ...machine, status: 'idle', session: null, segments: [], events: [], alarms: [], line: 0,
     coolantOverride: null, state: { ...machine.state, motion: null, cycle: null, ended: false, paused: null, spindle: 'off', coolant: false } };
 }
+/**
+ * 非常停止 (hijō teishi, emergency stop). Pressing it stops every axis, the spindle and coolant at once
+ * and cancels the run; position and cut stock stay as they are. Pressing it again releases
+ * (twist-to-release on a real panel); the alarm then stays until RESET.
+ */
+export function emergencyStop(machine: Machine): Machine {
+  if (machine.emergency) return { ...machine, emergency: false };
+  return { ...resetMachine({ ...machine, emergency: false }), emergency: true, status: 'alarm',
+    alarms: [{ code: 'emergencyStop', line: 0, detail: '' }] };
+}
 export function setMode(machine: Machine, mode: MachineMode): Machine {
+  if (machine.emergency) return machine;
   return locked(machine) ? machine : { ...resetMachine(machine), mode };
 }
 export function setControls(machine: Machine, controls: Partial<Controls>): Machine {

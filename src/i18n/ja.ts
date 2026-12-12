@@ -12,7 +12,7 @@ export const ja: Messages = {
   },
   maz: {
   entry: 'ポケット進入', ramp: '往復ランプ進入（最大3°）', plunge: '突込み（送り30%）',
-  unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FACE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
+  unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FCE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
   shapeNames: { PT: 'PT', LIN: 'LIN', SQR: 'SQR', GRD: 'GRD', CIR: 'CIR', LINE: 'LINE', ARC: 'ARC' },
   "library": "プログラム一覧・新規作成",
   "program": "選択プログラム",
@@ -45,7 +45,7 @@ export const ja: Messages = {
   "clockwise": "時計回り",
   "lineHint": "閉じた凸輪郭に対応します。LINEの角は交点で接続し、ARCは接線で接続してください。製品輪郭を入力すると工具中心を外側へ補正します。",
   "auto": "自動工具展開",
-  "toolHint": "練習用の初期値です。材質・寸法変更後は再展開してください（工具行を置換します）。各行は編集可能です。T/H・種類・実径をTOOL DATAと一致させます。タップFR＝丸めた回転数×ピッチです。",
+  "toolHint": "練習用の初期値です。材質・寸法変更後は再展開してください（工具行を置換します）。各行は編集可能です。T/H・種類・実径をTOOL DATAと一致させます。FRは1回転あたりの送り（mm/rev）です。タップのFRはピッチと同じ値にします。",
   holeHint: '90°スポット径＝穴径＋0.5 mm。止まり穴の下穴深さ＝仕上げ深さ＋0.3×仕上げ径＋0.3×ドリル径です。貫通穴（深さ20 mm以上）には追加しません。総深さは編集でき、再展開で計算値に戻ります。以前の保存済み段取りでは、初期値に戻して標準の径10スポット工具を読み込んでください。',
   "regenerate": "工具を自動展開",
   "addTool": "工具行追加",
@@ -80,7 +80,7 @@ export const ja: Messages = {
     "pocket": "T / H",
     "depthPass": "切込み／回（mm）",
     "speed": "C-SP (m/min)",
-    "feed": "FR (mm/min)"
+    "feed": "FR (mm/rev)"
   },
   "errors": {
     "structure": "COMMON、WPC、加工ユニット、ENDの構成を確認してください。",
@@ -90,7 +90,8 @@ export const ja: Messages = {
     "diameter": "工具径が加工形状に適合しません。",
     "contour": "LINE OUTは閉じた凸輪郭で、正しい半径・接線の円弧接続が必要です。",
     "clearance": "COMMONのイニシャルZは各ユニット上面より1 mm超高くしてください。",
-    "sequence": "工具種類またはタップ送りが加工に合いません。再展開または工具行を修正してください。"
+    "sequence": "工具種類またはタップ送りが加工に合いません。再展開または工具行を修正してください。",
+    "feedPerRev": "FRは1回転あたりの送り（mm/rev）で、通常0.02〜0.5程度です。大きすぎる値はmm/minの可能性があります。回転数で割るか、再展開してください。"
   }
 },
   sim: {
@@ -141,6 +142,8 @@ export const ja: Messages = {
   "cycleStart": "CYCLE START",
   "feedHold": "FEED HOLD",
   "reset": "RESET",
+  emergencyStop: "非常停止",
+  emergencyHint: "非常停止が押されています。すべて停止しました。もう一度押して解除し、RESETを押してください。",
   "singleBlock": "SINGLE BLOCK",
   "dryRun": "DRY RUN",
   "optionalStop": "OPTIONAL STOP",
@@ -209,7 +212,7 @@ export const ja: Messages = {
   "kinds": {
     "endMill": "エンドミル",
     "faceMill": "フェースミル",
-    "centerDrill": "センタドリル",
+    "centerDrill": "スポットドリル (CTR-DR)",
     "drill": "ドリル",
     "tap": "タップ",
     "reamer": "リーマ",
@@ -218,7 +221,7 @@ export const ja: Messages = {
   }
 },
   title: 'NC練習シミュレーター',
-  subtitle: 'フェーズ6B · レッスン',
+  subtitle: 'Mazak FJV-250風 · Mazatrol＋Gコード',
   language: '表示言語',
   japanese: '日本語',
   english: 'English',
@@ -303,6 +306,7 @@ export const ja: Messages = {
     toolChangeUnsafe: "M06は機械Z0・主軸停止・軸指令なし・固定サイクル解除が必要です。先にM05とG28 Zを実行してください。",
 
     tappingSpindle: "G84には主軸正転（M03）と正の回転速度Sが必要です。",
+    emergencyStop: "非常停止です。軸移動・主軸・クーラントがすべて停止しました。ボタンを解除してからRESETしてください。",
     syntax: 'Gコードの書式が正しくありません。',
     comment: 'コメントの括弧が対応していないか、入れ子になっています。',
     unsupportedWord: 'このワードはこのシミュレーターでは未対応です。',
@@ -323,7 +327,7 @@ export const ja: Messages = {
   },
   sampleProgram: en.sampleProgram,
   samples: {
-    contour: { name: '01 · 角丸輪郭', description: '直線・I/J円弧、D1、G28を使ったエンドミルの輪郭加工です。', program: en.samples.contour.program },
+    contour: { name: '01 · 角丸輪郭', description: '直線・I/J円弧、G28を使ったエンドミルの外周輪郭加工です。素材の外から入り、経路は工具中心です（G41なし）。', program: en.samples.contour.program },
     drilling: { name: '02 · 4か所の穴あけ', description: 'G82のドウェル、G83の深穴あけ、列間のオプショナルストップを確認します。', program: en.samples.drilling.program },
     tapping: { name: '03 · 2か所のM8タップ加工', description: '下穴加工後にT3へ交換し、M00で確認してからG84の主軸逆転を確認します。', program: en.samples.tapping.program },
   },

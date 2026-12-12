@@ -1,6 +1,6 @@
 import type { CuttingTool } from "../stock";
 import type { InterpreterOptions, WorkFrame } from "../types";
-import { pointDepth } from "./model";
+import { pointDepth, rowRpm } from "./model";
 import type {
   CuttingUnit,
   Edge,
@@ -17,7 +17,8 @@ export type IssueCode =
   | "diameter"
   | "contour"
   | "clearance"
-  | "sequence";
+  | "sequence"
+  | "feedPerRev";
 export interface Expansion {
   wpc?: WorkFrame;
   source: string;
@@ -202,7 +203,7 @@ export function expandMazatrol(
   let unitId = "";
   try {
     if (
-      program.version !== 2 ||
+      program.version !== 3 ||
       !Array.isArray(program.units) ||
       program.units.length < 3 ||
       program.units.length > 100
@@ -333,6 +334,8 @@ export function expandMazatrol(
         positive(row.depthPass);
         positive(row.speed);
         positive(row.feed);
+        // FR is mm/rev. More than 2 mm/rev on a mill is almost always a mm/min value typed by mistake.
+        if (row.kind !== "tap" && row.feed > 2) fail("feedPerRev");
         const mounted = available.find((t) => t.pocket === row.pocket);
         if (
           !mounted ||
@@ -341,15 +344,13 @@ export function expandMazatrol(
         )
           fail("tool");
         validateSequence(u, row);
-        const rpm = Math.min(
-          12000,
-          Math.round((row.speed * 1000) / (Math.PI * row.diameter)),
-        );
+        const rpm = rowRpm(row);
         if (rpm < 1) fail("value");
+        // A tap must advance exactly one pitch per revolution (FR = pitch).
         if (
           u.kind === "TAPPING" &&
           row.kind === "tap" &&
-          Math.abs(row.feed - rpm * u.pitch) > 0.01
+          Math.abs(row.feed - u.pitch) > 0.0001
         )
           fail("sequence");
         emit("G80 M05 M09");
@@ -359,7 +360,11 @@ export function expandMazatrol(
         emit(`T${row.pocket} M06`);
         emit(`G0 G43 H${row.pocket} ${z(common.initialZ)}`);
         emit(`S${rpm} M03 M08`);
-        const feed = `F${n(row.feed)}`;
+        // Mazatrol FR is mm/rev; the equivalent EIA uses G94 mm/min, so F = rpm × FR.
+        // Taps keep the exact product (rpm × pitch) so G84 stays synchronised.
+        const feedPerMin =
+          row.kind === "tap" ? rpm * row.feed : Math.max(1, Math.round(rpm * row.feed));
+        const feed = `F${n(feedPerMin)}`;
         if ("shapes" in u && u.kind !== "RGH CBOR") {
           const depth = positive(pointDepth(u, row));
           if (
@@ -453,7 +458,7 @@ export function expandMazatrol(
                 // Approach the previous floor, then zig-zag down at no more than 3°.
                 const previousFloor =
                   u.top - Math.min(u.depth, (pass - 1) * row.depthPass);
-                emit(`G1 ${z(previousFloor)} F${n(row.feed * 0.3)}`);
+                emit(`G1 ${z(previousFloor)} F${n(Math.max(1, Math.round(feedPerMin * 0.3)))}`);
                 const rampLegs = Math.max(
                   1,
                   Math.ceil(
@@ -467,7 +472,7 @@ export function expandMazatrol(
                     `G1 ${xy({ x: leg % 2 ? x1 : x0, y: y0 })} ${z(previousFloor + ((bottom - previousFloor) * leg) / rampLegs)} ${feed}`,
                   );
                 }
-              } else emit(`G1 ${z(bottom)} F${n(row.feed * 0.3)}`);
+              } else emit(`G1 ${z(bottom)} F${n(Math.max(1, Math.round(feedPerMin * 0.3)))}`);
               for (let i = 0; i <= rows; i++) {
                 const y = y0 + ((y1 - y0) * i) / rows;
                 emit(`G1 ${xy({ x: i % 2 ? x1 : x0, y })} ${feed}`);

@@ -42,7 +42,8 @@ export const useAppStore = create<AppState>()(persist(
     workOffsets: defaultOffsets(), tools: defaultTools(),
     setWorkOffset: (system, axis, value) => set(state => ({ workOffsets: { ...state.workOffsets, [system]: { ...state.workOffsets[system], [axis]: value } } })),
     setTool: (pocket, changes) => set(state => ({ tools: state.tools.map(tool => tool.pocket === pocket ? { ...tool, ...changes } : tool) })),
-    language: 'ja', program: ja.sampleProgram, strictDecimals: false, optionalStop: false,
+    // Strict decimal input is on by default, like a real control: X10 without a point is 0.010 mm.
+    language: 'ja', program: ja.sampleProgram, strictDecimals: true, optionalStop: false,
     setStrictDecimals: (strictDecimals) => set({ strictDecimals }),
     setOptionalStop: (optionalStop) => set({ optionalStop }),
     setLanguage: (language) => set({ language }),
@@ -50,6 +51,9 @@ export const useAppStore = create<AppState>()(persist(
   }),
   {
     name: 'nc-practice-phase1',
+    // 1: strict decimal input became the default; turn it on once for older saved settings.
+    version: 1,
+    migrate: (saved, version) => version < 1 && saved && typeof saved === 'object' ? { ...(saved as object), strictDecimals: true } : saved,
     storage: createJSONStorage(() => safeStorage),
     partialize: ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools }) => ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools }),
     merge: (persisted, current) => {
@@ -58,7 +62,7 @@ export const useAppStore = create<AppState>()(persist(
         ...current,
         ...restoreSetup(saved),
         pocketWidth: typeof saved?.pocketWidth === 'number' && Number.isFinite(saved.pocketWidth) && saved.pocketWidth >= 0 && saved.pocketWidth <= 1000 ? saved.pocketWidth : 0,
-        strictDecimals: saved?.strictDecimals === true,
+        strictDecimals: typeof saved?.strictDecimals === 'boolean' ? saved.strictDecimals : true,
         optionalStop: saved?.optionalStop === true,
         language: saved?.language === 'en' ? 'en' : 'ja',
         program: typeof saved?.program === 'string' ? saved.program : current.program,

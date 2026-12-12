@@ -20,7 +20,7 @@
 
 ### Lessons and progress
 
-Open **Lessons** in the header for seven parts, each with Mazatrol and G-code tracks. Read the dimensioned goal and hint, edit the unfinished starter and press **Run and check**. Every attempt starts at home with fresh default stock/tools and preserves free practice. Lesson 1: select FACE MILL, change depth0.5 to1, regenerate tools and check. Complete the EIA track with facing passes at Z−1 too.
+Open **Lessons** in the header for seven parts, each with Mazatrol and G-code tracks. Read the dimensioned goal and hint, edit the unfinished starter and press **Run and check**. Every attempt starts at home with fresh default stock/tools and preserves free practice. Lesson 1: select FCE MILL (face milling), change depth0.5 to1, regenerate tools and check. Complete the EIA track with facing passes at Z−1 too.
 
 The check compares target heights within ±0.1 mm on a 1 mm XY grid, hole positions/depths, pilot drilling before tapping, pitch, completion and alarms. Select an issue to see its location on the goal drawing and 3D stock. The result becomes stale after editing. **Progress** records best/last results and attempts for each track in this browser. Export/import JSON backs up results only; import merges best/latest results and takes the larger attempt count. It does not double-count a repeated backup. Threads and real-machine safety are not certified by a pass.
 
@@ -54,7 +54,7 @@ Machine Z = G54 Z + work Z + H   −400 + 5 + 120 = −275
 | T3 TAP | 150 |
 | T4 FACE MILL | 100 |
 | T5 BALL END MILL | 130 |
-| T6 90° SPOT / CENTER DRILL | 110 |
+| T6 CTR-DR (90° spot drill) | 110 |
 | T7 REAMER | 180 |
 | T8 CHAMFER CUTTER | 110 |
 
@@ -89,6 +89,7 @@ RESET → abandon run, retain position and removed stock
 | CYCLE START | Starts MEMORY/MDI, resumes a hold or program stop, or advances the next single block. |
 | FEED HOLD | Pauses partway through motion, dwell or tool change; preserves the run for resuming. |
 | RESET | Clears run/alarm and stops simulated spindle/coolant. Position and stock stay where they are. Fix the cause before restarting. |
+| 非常停止 (hijō teishi, EMERGENCY STOP) | The red mushroom button. Stops all motion, spindle and coolant at once and cancels the run. RESET does nothing while it is pressed: press it again to release (a real one twists to release), then press RESET. |
 | SINGLE BLOCK | Stops after each source block, including a whole drilling cycle's pecks/retract. Mazatrol stops on generated blocks, not whole units. |
 | DRY RUN | Uses 1000 mm/min × feed override for ordinary feeds. It still removes stock and checks collisions here; it is not an air-cut switch. |
 | OPTIONAL STOP | Enables M01 stops; M00 always stops. Resume either with CYCLE START. |
@@ -132,7 +133,7 @@ Setup fields are locked during running/held cycles. Replace stock restores mater
 1. Reset defaults. In EDIT → PROGRAM → Program list / Create program, create **EIA/ISO (G-code)**. Paste the example below. It drills two Ø6.8 holes at (20,20) and (80,20), 8 mm below the original stock top. Its speeds/feeds are simulator practice values.
 2. Read every commented line. The safe start explicitly sets [absolute positioning](term:absolute), millimetres, XY plane and feed/minute; it cancels an old cycle before tool change. [G28](term:machineCoordinate) goes via an intermediate point: `G91 G28 Z0.` uses zero incremental displacement, then returns Z home. Restore G90 afterwards.
 3. Observe the [modal](term:modal) cycle: declare G81 with the first hole, use XY alone for the next hole, then **G80**. G83 adds peck Q, G82 adds dwell P in integer milliseconds, and G84 taps with M03/S and pitch-correct F. The complete G81 cycle is one single block. Some controls allow several M codes per block, but one M code per line is the safer habit.
-4. Check decimal points. **X10. = 10 mm**. A yellow warning appears for **X10**: many real controls interpret it as **0.010 mm**, depending on settings. This app normally keeps 10 mm; **Strict decimal input** changes decimal-less X/Y/Z/I/J/R/Q to 0.001 mm units. F/S/P/T/H/D are not scaled. Use explicit decimals in distance words.
+4. Check decimal points. **X10. = 10 mm**. A yellow warning appears for **X10**: many real controls interpret it as **0.010 mm**, depending on settings. **Strict decimal input** is on by default, like a real control: decimal-less X/Y/Z/I/J/R/Q are 0.001 mm units, so X10 = 0.010 mm. Turn it off to read X10 as 10 mm. F/S/P/T/H/D are not scaled. Use explicit decimals in distance words.
 5. Open SHAPE CHECK and Run before MEMORY → CYCLE START. This example should finish without alarms and return machine Z to 0. Copy the code into this simulator only.
 
 ```text
@@ -168,15 +169,15 @@ The simulator supports G00–G03, G17/G21/G40/G94, G43/G49, G54–G59, G28, G80�
 
 1. Reset defaults, select EDIT → PROGRAM, open the program list and create **Mazatrol**, or click **Load Mazatrol sample**. The original EIA program remains in the list. Programs are separate saved documents.
 2. Select each unit button and fill the forms. [COMMON](term:commonUnit) sets material and initial/clearance Z; [WPC](term:wpcUnit) X/Y/Z are the **machine coordinates of the work origin**, and θ rotates about Z (positive counterclockwise viewed from +Z). Mazatrol uses WPC directly and does not use G54. Start with A5052, initial Z15 and WPC **X−500, Y−250, Z−400, θ0**, the new-program/sample defaults. They initially match the default G54 numbers but are independent: editing WORK OFFSET does not move this Mazatrol program. Stock/vise follow WPC; SHAPE CHECK, paths and work POSITION use local WPC coordinates. For WPC (−500, −250, −400, θ90), local XY(20,10) becomes machine XY(−510,−230). [END](term:endUnit) finishes with spindle/coolant off and Z home.
-3. Add machining units before END. Point units are DRILLING, [RGH CBOR](term:counterbore), [TAPPING](term:tapping) and [REAMING](term:reaming). Face units are [FACE MILL](term:facing) and [POCKET](term:pocket). [LINE OUT](term:outsideContour) accepts closed convex outlines, with LINE endpoints and ARC endpoints/centres/direction; arc joins must be tangent.
+3. Add machining units before END. Point units are DRILLING, [RGH CBOR](term:counterbore), [TAPPING](term:tapping) and [REAMING](term:reaming). Face units are [FCE MILL](term:facing) and [POCKET](term:pocket). [LINE OUT](term:outsideContour) accepts closed convex outlines, with LINE endpoints and ARC endpoints/centres/direction; arc joins must be tangent.
 4. Add shape rows using the reference below. Remove the default PT if replacing it with a pattern; otherwise it remains an extra hole. For the sample's four M8 holes use SQR X15/Y15, width70/height30.
-5. Click [Generate tool sequence](term:autoTools) after material/dimension changes. Rows stay editable; regeneration replaces manual overrides. T/H/type/diameter must match TOOL DATA; T0 means no matching tool. [Cutting speed](term:cuttingSpeed) C-SP is m/min; [feed](term:feed) FR is mm/min. These are practice suggestions, not validated cutting data.
+5. Click [Generate tool sequence](term:autoTools) after material/dimension changes. Rows stay editable; regeneration replaces manual overrides. T/H/type/diameter must match TOOL DATA; T0 means no matching tool. [Cutting speed](term:cuttingSpeed) C-SP is m/min; [feed](term:feed) FR is mm/rev (feed per revolution, as on the real Mazatrol tool sequence); the generated G-code uses F = rpm × FR in mm/min. A tap's FR equals its pitch. Starting values are moderate aluminium values for carbide tools and HSS taps. These are practice suggestions, not validated cutting data.
 6. Inspect SHAPE CHECK before running and open **View as G-code** to compare the equivalent EIA. Both formats use the same motion, stock and alarms. The comparison includes a **commented** `G10 L2 P1 X-500.0000 Y-250.0000 Z-400.0000` example using the current WPC values: an equivalent EIA program needs G54 set to that machine origin. Rotation is already applied to the emitted XY/IJ, so do not apply it twice. The app does not execute that comment or implement G10. The generated code is for learning only; real Mazatrol versions differ.
 
-Old saved version-1 programs are converted once: **new WPC XYZ = old relative WPC XYZ + current saved G54 XYZ**; θ, shape/tool rows and extensions are retained. The version-2 data is saved, so later G54 edits or reloads do not shift it again. Reset to default setup retains programs and their WPC values.
+Old saved version-1 programs are converted once: **new WPC XYZ = old relative WPC XYZ + current saved G54 XYZ**; θ, shape/tool rows and extensions are retained. Programs saved before FR became mm/rev (version 2) are also converted once: each FR is divided by that row's spindle speed, so the tool moves exactly as before. The converted version-3 data is saved, so later G54 edits or reloads do not shift it again. Reset to default setup retains programs and their WPC values.
 
 ```text
-COMMON → WPC → FACE MILL → TAPPING → POCKET → END
+COMMON → WPC → FCE MILL → TAPPING → POCKET → END
                     each unit: shape + tool sequence
                          ↓
              equivalent EIA → shared simulation
@@ -227,6 +228,7 @@ Every current alarm code appears below. Both language meanings are included; cau
 | `pocketDiameter` | 工具の実径が指定したポケット幅を超えています。 | Actual tool diameter exceeds the configured pocket width. | Actual cutter diameter exceeds the configured pocket width. | Choose a smaller suitable tool or correct the actual feature width; do not hide a mismatch by disabling the check. |
 | `toolChangeUnsafe` | M06は機械Z0・主軸停止・軸指令なし・固定サイクル解除が必要です。先にM05とG28 Zを実行してください。 | M06 requires machine Z0, stopped spindle, no axis words and no active canned cycle. Use M05 and G28 Z first. | M06 while away from Z home, spindle running, cycle active, or with axis words. | Cancel with G80, M05, retract safely via G28 Z, then issue T/M06 without XYZ. |
 | `tappingSpindle` | G84には主軸正転（M03）と正の回転速度Sが必要です。 | G84 requires clockwise spindle rotation (M03) and positive speed S. | G84 with stopped/reverse spindle or nonpositive S. | Set M03 and positive S before G84; verify F/S equals the intended pitch. |
+| `emergencyStop` | 非常停止です。軸移動・主軸・クーラントがすべて停止しました。ボタンを解除してからRESETしてください。 | Emergency stop. All motion, spindle and coolant stopped. Release the button, then RESET. | The 非常停止 (hijō teishi) button on the control panel was pressed. | Find out why before going on. Press the button again to release it, press RESET, then restart from a safe position. |
 | `syntax` | Gコードの書式が正しくありません。 | Invalid G-code syntax. | Malformed word, missing number or unsupported punctuation. | Use letter-number words such as X10.; remove invalid characters and inspect the reported line. |
 | `comment` | コメントの括弧が対応していないか、入れ子になっています。 | Unbalanced or nested comment. | Unclosed or nested parentheses. | Use balanced, nonnested parenthesized comments. |
 | `unsupportedWord` | このワードはこのシミュレーターでは未対応です。 | This word is not supported by this simulator. | An unimplemented word such as A or B. | Use supported XYZ/IJ/R and implemented control words; consult chapter 5. |

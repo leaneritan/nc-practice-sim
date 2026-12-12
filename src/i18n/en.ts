@@ -3,24 +3,29 @@ import type { AlarmCode } from '../nc';
 
 const contourProgram = `%
 O2001 (ROUNDED CONTOUR - A5052)
-(T1 - 6MM END MILL / H1 / D1)
+(T1 - 6MM END MILL / H1)
+(PART: 80 X 40 RECTANGLE, CORNER R10, AT X10-90 Y10-50)
+(NO G41 HERE: THE PATH IS THE TOOL CENTRE = PART EDGE + 3 MM TOOL RADIUS)
+(CORNER ARCS ARE R13 = R10 + 3. A 4 MM FRAME OF STOCK STAYS OUTSIDE.)
 G21 G17 G90 G94 G40 G49 G80
 G91 G28 Z0.
 G90
 T1 M06
-G54 S2500 M03
+G54 S8000 M03
 G00 G43 H1 Z15.
-G00 X20. Y10.
-D1 M08
-G01 Z-2. F100
-G01 X80. F300
-G03 X90. Y20. I0. J10.
+(START OUTSIDE THE STOCK, THEN FEED DOWN IN THE AIR)
+G00 X-10. Y7.
+M08
+G01 Z-2. F200
+G01 X20. F960
+G01 X80.
+G03 X93. Y20. I0. J13.
 G01 Y40.
-G03 X80. Y50. I-10. J0.
+G03 X80. Y53. I-13. J0.
 G01 X20.
-G03 X10. Y40. I0. J-10.
+G03 X7. Y40. I0. J-13.
 G01 Y20.
-G03 X20. Y10. I10. J0.
+G03 X20. Y7. I13. J0.
 G00 Z15.
 M09 M05
 G91 G28 Z0.
@@ -94,7 +99,7 @@ export const en = {
   },
   maz: {
   entry: 'Pocket entry', ramp: 'Zig-zag ramp (3° maximum)', plunge: 'Plunge (30% feed)',
-  unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FACE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
+  unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FCE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
   shapeNames: { PT: 'PT', LIN: 'LIN', SQR: 'SQR', GRD: 'GRD', CIR: 'CIR', LINE: 'LINE', ARC: 'ARC' },
   "library": "Program list / Create program",
   "program": "Selected program",
@@ -127,7 +132,7 @@ export const en = {
   "clockwise": "Clockwise",
   "lineHint": "Closed convex outline only. LINE corners use miters; ARC joins must be tangent. Enter the part boundary; the tool centre is offset outside it.",
   "auto": "Automatic tool sequence / 自動工具展開",
-  "toolHint": "Practice starting values only. Regenerate after material/dimension changes; this replaces the tool rows. Rows remain editable. T/H, type and diameter must match TOOL DATA. Tapping FR must equal rounded rpm × pitch.",
+  "toolHint": "Practice starting values only. Regenerate after material/dimension changes; this replaces the tool rows. Rows remain editable. T/H, type and diameter must match TOOL DATA. FR is mm/rev (feed per revolution); a tap's FR must equal its pitch.",
   holeHint: '90° spot diameter = hole diameter + 0.5 mm. Blind pilot depth = finish depth + 0.3 × finish diameter + 0.3 × drill diameter; no allowance for through holes (depth ≥ 20 mm). Total depths are editable; regenerate to restore calculated values. The default Ø10 spot tool requires Reset to default setup for older saved setups.',
   "regenerate": "Generate tool sequence",
   "addTool": "Add tool row",
@@ -162,7 +167,7 @@ export const en = {
     "pocket": "T / H",
     "depthPass": "Depth/pass (mm)",
     "speed": "C-SP (m/min)",
-    "feed": "FR (mm/min)"
+    "feed": "FR (mm/rev)"
   },
   "errors": {
     "structure": "Invalid unit structure. Use COMMON, WPC, machining units, END.",
@@ -172,7 +177,8 @@ export const en = {
     "diameter": "Tool diameter does not fit the feature.",
     "contour": "LINE OUT requires a closed convex contour with valid radii and tangent arc joins.",
     "clearance": "COMMON initial Z must be more than 1 mm above each unit Top Z.",
-    "sequence": "Tool type or tapping feed is incompatible with this operation. Regenerate or correct the sequence."
+    "sequence": "Tool type or tapping feed is incompatible with this operation. Regenerate or correct the sequence.",
+    "feedPerRev": "FR is feed per revolution (mm/rev), usually 0.02–0.5. A larger number is probably a mm/min value; divide it by the spindle speed or regenerate."
   }
 },
   sim: {
@@ -223,6 +229,8 @@ export const en = {
   "cycleStart": "CYCLE START",
   "feedHold": "FEED HOLD",
   "reset": "RESET",
+  emergencyStop: "EMERGENCY STOP",
+  emergencyHint: "Emergency stop is pressed: everything has stopped. Press it again to release, then press RESET.",
   "singleBlock": "SINGLE BLOCK",
   "dryRun": "DRY RUN",
   "optionalStop": "OPTIONAL STOP",
@@ -291,7 +299,7 @@ export const en = {
   "kinds": {
     "endMill": "END MILL",
     "faceMill": "FACE MILL",
-    "centerDrill": "CENTER DRILL",
+    "centerDrill": "CTR-DR (SPOT DRILL)",
     "drill": "DRILL",
     "tap": "TAP",
     "reamer": "REAMER",
@@ -300,7 +308,7 @@ export const en = {
   }
 },
   title: 'NC Practice Simulator',
-  subtitle: 'Phase 6B · Lessons',
+  subtitle: 'Mazak FJV-250 style · Mazatrol + G-code',
   language: 'Language',
   japanese: '日本語',
   english: 'English',
@@ -385,6 +393,7 @@ export const en = {
     toolChangeUnsafe: "M06 requires machine Z0, stopped spindle, no axis words and no active canned cycle. Use M05 and G28 Z first.",
 
     tappingSpindle: "G84 requires clockwise spindle rotation (M03) and positive speed S.",
+    emergencyStop: "Emergency stop. All motion, spindle and coolant stopped. Release the button, then RESET.",
     syntax: 'Invalid G-code syntax.',
     comment: 'Unbalanced or nested comment.',
     unsupportedWord: 'This word is not supported by this simulator.',
@@ -405,7 +414,7 @@ export const en = {
   } satisfies Record<AlarmCode, string>,
   sampleProgram: contourProgram,
   samples: {
-    contour: { name: "01 \u00b7 Rounded contour", description: "End-mill contour with lines, I/J arcs, D1 and G28.", program: contourProgram },
+    contour: { name: "01 \u00b7 Rounded contour", description: "End-mill outside contour with lines, I/J arcs and G28. Starts outside the stock; the path is the tool centre (no G41).", program: contourProgram },
     drilling: { name: "02 \u00b7 Four drilled holes", description: "G82 dwell, G83 pecks and an optional stop between rows.", program: drillingProgram },
     tapping: { name: "03 \u00b7 Two M8 tapped holes", description: "Drills pilot holes, exchanges to T3, then pauses at M00 before G84 tapping with spindle reversal.", program: tappingProgram },
   },

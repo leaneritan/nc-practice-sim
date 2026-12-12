@@ -5,9 +5,11 @@ import { locked } from '../nc/machine';
 import type { Vec3 } from '../nc';
 
 export type JogInput = { axis: keyof Vec3; direction: -1 | 1 } | null;
-export function ControlPanel({ help, machine, mode, start, hold, reset, controls, coolant, handle, setHandle, jog, setJog, optional }: {
+export function ControlPanel({ help, machine, mode, start, hold, reset, emergency, controls, coolant, handle, setHandle, jog, setJog, optional }: {
   help?: ReactNode;
   machine: Machine; mode: (mode: MachineMode) => void; start: () => void; hold: () => void; reset: () => void;
+  /** 非常停止 (hijō teishi): press to stop everything, press again to release. */
+  emergency?: () => void;
   controls: (controls: Partial<Controls>) => void; coolant: () => void; handle: 1 | 10 | 100;
   setHandle: Dispatch<SetStateAction<1 | 10 | 100>>; jog: (axis: keyof Vec3, direction: -1 | 1) => void;
   setJog: Dispatch<SetStateAction<JogInput>>; optional: (enabled: boolean) => void;
@@ -24,7 +26,10 @@ export function ControlPanel({ help, machine, mode, start, hold, reset, controls
     <div className="cycle-keys">
       <button className="start-key" disabled={!['MEMORY', 'MDI'].includes(machine.mode) || ['running', 'alarm'].includes(machine.status)} onClick={start}>{t.panel.cycleStart}</button>
       <button className="hold-key" disabled={machine.status !== 'running'} onClick={hold}>{t.panel.feedHold}</button>
-      <button className="reset-key" onClick={reset}>{t.panel.reset}</button>
+      <button className="reset-key" disabled={!!machine.emergency} onClick={reset}>{t.panel.reset}</button>
+      {emergency && <button className="estop-key" aria-pressed={!!machine.emergency} onClick={emergency}>
+        <span aria-hidden="true" className="estop-mushroom" />{t.panel.emergencyStop}</button>}
+      {machine.emergency && <p className="estop-hint" role="alert">{t.panel.emergencyHint}</p>}
     </div>
     <div className="switch-keys">
       <label><input type="checkbox" checked={machine.controls.singleBlock} onChange={event => controls({ singleBlock: event.target.checked })} />{t.panel.singleBlock}</label>

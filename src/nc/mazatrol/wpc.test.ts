@@ -8,7 +8,11 @@ import { createMachine, cycleStart, feedHold, setControls, setMode, tickMachine 
 import { physicalTip, removedVolume } from '../stock';
 import type { WorkFrame } from '../types';
 import { expandMazatrol, withMazatrolWpc } from './expand';
-import { autoTools, blankMazatrol, newUnit, sampleMazatrol } from './model';
+import { autoTools, blankMazatrol, newUnit, rowRpm, sampleMazatrol } from './model';
+import type { MazatrolProgram } from './model';
+
+/** Old saved programs (versions 1 and 2) stored FR in mm/min: rpm × mm/rev. */
+const withMmPerMin = (p: MazatrolProgram) => ({ ...p, units: p.units.map(u => 'tools' in u ? { ...u, tools: u.tools.map(r => ({ ...r, feed: rowRpm(r) * r.feed })) } : u) });
 
 const tools = defaultTools();
 const frame: WorkFrame = { x: -600, y: -300, z: -390, theta: 90 };
@@ -27,7 +31,7 @@ function hole(wpc = frame) {
 describe('machine-coordinate Mazatrol WPC', () => {
   it('new and sample origins equal the default G54 values without sharing references', () => {
     for (const p of [blankMazatrol(), sampleMazatrol(tools)]) {
-      expect(p.version).toBe(2);
+      expect(p.version).toBe(3);
       expect(p.units[1]).toMatchObject({ ...defaultOffsets()[54], theta: 0 });
     }
     const a = blankMazatrol(), b = blankMazatrol();
@@ -133,23 +137,25 @@ describe('machine-coordinate Mazatrol WPC', () => {
 
 describe('legacy WPC migration', () => {
   it('adds the current G54 once while preserving rotation, shape/tool rows, extensions and EIA', () => {
-    const legacy = { ...sampleMazatrol(tools), version: 1, extensions: { control: 'legacy' } };
+    const current = sampleMazatrol(tools);
+    const legacy = { ...withMmPerMin(current), version: 1, extensions: { control: 'legacy' } };
     legacy.units[1] = { id: 'wpc', kind: 'WPC', x: 20, y: -5, z: -1, theta: 30, extensions: { note: 'retain' } };
     const saved = { activeId: 'm', documents: [{ id: 'm', name: 'Part', kind: 'mazatrol', data: legacy }, { id: 'e', name: 'Code', kind: 'eia', source: 'M30' }] };
     const before = structuredClone(saved);
     const migrated = restorePrograms(saved, { x: -650, y: -310, z: -380 });
     expect(saved).toEqual(before);
-    expect(migrated.documents[0]).toMatchObject({ data: { version: 2, extensions: { control: 'legacy' } } });
+    expect(migrated.documents[0]).toMatchObject({ data: { version: 3, extensions: { control: 'legacy' } } });
     const document = migrated.documents[0]!;
     if (document.kind !== 'mazatrol') throw Error();
     expect(document.data.units[1]).toEqual({ ...legacy.units[1], x: -630, y: -315, z: -381 });
-    expect(document.data.units.slice(2)).toEqual(legacy.units.slice(2));
+    // Tool rows come back in mm/rev, identical to the current sample.
+    expect(document.data.units.slice(2)).toEqual(current.units.slice(2));
     expect(migrated.documents[1]).toEqual(saved.documents[1]);
     expect(restorePrograms(migrated, defaultOffsets()[54])).toEqual(migrated);
     expect(migrated.activeId).toBe('m');
   });
   it('does not accept corrupted or unsupported saved WPC data', () => {
-    for (const data of [{ ...blankMazatrol(), version: 3 }, { version: 1, units: [null] }, ...['bad', null].map(x => ({ ...blankMazatrol(), version: 1, units: [blankMazatrol().units[0], { ...blankMazatrol().units[1], x }, blankMazatrol().units[2]] }))]) {
+    for (const data of [{ ...blankMazatrol(), version: 4 }, { version: 1, units: [null] }, ...['bad', null].map(x => ({ ...blankMazatrol(), version: 1, units: [blankMazatrol().units[0], { ...blankMazatrol().units[1], x }, blankMazatrol().units[2]] }))]) {
       expect(restorePrograms({ documents: [{ id: 'm', name: 'bad', kind: 'mazatrol', data }] }).documents).toEqual([]);
     }
   });

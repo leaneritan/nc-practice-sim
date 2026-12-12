@@ -4,6 +4,7 @@ import { safeStorage, useAppStore } from "./store";
 import type { Vec3 } from "./nc";
 import {
   blankMazatrol,
+  migrateFeedPerRev,
   newShape,
   newUnit,
   unitKinds,
@@ -24,7 +25,7 @@ export function validMazatrol(value: unknown): value is MazatrolProgram {
           Number.isFinite((value as Record<string, unknown>)[k])),
     );
   if (
-    p.version !== 2 ||
+    p.version !== 3 ||
     !Array.isArray(p.units) ||
     p.units.length < 3 ||
     p.units.length > 100
@@ -112,10 +113,14 @@ function migrateWpc(value: unknown, g54: Vec3): unknown {
   const p = value as { version?: number; units?: Unit[] };
   if (p.version !== 1 || !Array.isArray(p.units)) return value;
   // Validate the old numeric fields before arithmetic (e.g. null must not become zero).
-  if (!validMazatrol({ ...p, version: 2 })) return value;
+  if (!validMazatrol({ ...p, version: 3 })) return value;
   return { ...p, version: 2, units: p.units.map(u => u?.kind === "WPC" ? {
     ...u, x: u.x + g54.x, y: u.y + g54.y, z: u.z + g54.z,
   } : u) };
+}
+/** Bring any saved Mazatrol data up to version 3 (v1 → v2 WPC, then v2 → v3 FR mm/rev). */
+export function migrateMazatrol(value: unknown, g54: Vec3): unknown {
+  return migrateFeedPerRev(migrateWpc(value, g54));
 }
 export function restorePrograms(value: unknown, g54 = useAppStore.getState().workOffsets[54]): {
   documents: ProgramDocument[];
@@ -125,7 +130,7 @@ export function restorePrograms(value: unknown, g54 = useAppStore.getState().wor
   const documents: ProgramDocument[] = Array.isArray(v?.documents)
     ? v.documents
         .slice(0, 100)
-        .map(d => d?.kind === "mazatrol" ? { ...d, data: migrateWpc(d.data, g54) } : d)
+        .map(d => d?.kind === "mazatrol" ? { ...d, data: migrateMazatrol(d.data, g54) } : d)
         .filter(
           (d): d is ProgramDocument =>
             !!d &&
@@ -190,7 +195,8 @@ export const usePrograms = create<Library>()(
     {
       name: "nc-practice-programs-v1",
       // Persist the migrated data immediately; later G54 edits must never translate WPC again.
-      version: 2,
+      // 3: Mazatrol FR converted from mm/min to mm/rev.
+      version: 3,
       migrate: saved => restorePrograms(saved),
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ documents, activeId }) => ({ documents, activeId }),
