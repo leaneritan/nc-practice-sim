@@ -11,7 +11,11 @@ export interface DrillText {
   explain: (q: Question) => string;
   /** Text for a choice when it depends on the question (G/M codes); otherwise the shared choice text is used. */
   choice?: (q: Question, id: string) => string;
+  /** Words for a scale picture (screen readers), for questions that show one. */
+  picture?: (q: Question) => string;
 }
+/** Questions that show a caliper or micrometer picture instead of describing the scale in words. */
+export const hasPicture = (q: Question) => q.drill === 'measure' && (q.variant === 'caliper' || q.variant === 'micrometer');
 type Choices = Record<'+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z' | 'deep' | 'shallow' | 'larger' | 'smaller' | 'max' | 'min' | 'pass' | 'fail'
   | 'diameter' | 'radius' | 'chamfer' | 'thread' | 'drill' | 'counterbore', string>;
 const cls = (q: Question) => (['f', 'm', 'c', 'v'] as const)[q.p.c!]!;
@@ -91,13 +95,15 @@ const en: Record<DrillId, DrillText> = {
   measure: {
     title: 'Reading a caliper and a micrometer', lesson: '1.8–1.9',
     intro: 'Caliper (0.05 mm): main scale + the vernier line that lines up × 0.05. Micrometer (0.01 mm): sleeve mm + 0.5 if the half line shows + thimble × 0.01. Use the ratchet on a micrometer.',
-    prompt: q => q.variant === 'caliper' ? `On a 0.05 mm caliper, the vernier zero is just past ${q.p.main} mm on the main scale, and vernier line ${q.p.line} lines up with a main-scale line. What is the reading?`
-      : q.variant === 'micrometer' ? `On a micrometer the sleeve shows ${q.p.sleeve} mm, the half-millimetre line is ${q.p.half ? 'visible' : 'not visible'}, and the thimble reads ${q.p.thimble}. What is the reading?`
+    prompt: q => q.variant === 'caliper' ? 'Read the 0.05 mm caliper in the picture. Main-scale numbers are centimetres (3 = 30 mm). Scroll the picture sideways if it does not fit.'
+      : q.variant === 'micrometer' ? 'Read the 0.01 mm micrometer in the picture: sleeve millimetres above the line, half millimetres below it, thimble on the right.'
       : `You measure ${['an inside diameter (bore)', 'a groove width', 'a depth'][q.p.what!]} with a caliper while rocking it slightly. Which reading do you keep?`,
     field: () => 'mm',
-    explain: q => q.variant === 'caliper' ? `${q.p.main} + ${q.p.line} × 0.05 = ${fmt(q.p.main! + q.p.line! * 0.05)} mm. Read the vernier straight on to avoid parallax.`
-      : q.variant === 'micrometer' ? `${q.p.sleeve}${q.p.half ? ' + 0.5' : ''} + ${q.p.thimble} × 0.01 = ${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm. Check zero first and hold the frame by the insulator.`
+    explain: q => q.variant === 'caliper' ? `The vernier zero is just past ${q.p.main} mm, and vernier line ${q.p.line} lines up (that is ${fmt(q.p.line! / 2)} on the vernier's tenths numbers). ${q.p.main} + ${q.p.line} × 0.05 = ${fmt(q.p.main! + q.p.line! * 0.05)} mm. Read the vernier straight on to avoid parallax.`
+      : q.variant === 'micrometer' ? `The sleeve shows ${q.p.sleeve} mm${q.p.half ? ' and the half line' : ' and no half line'}; the thimble line on the sleeve line is ${q.p.thimble}. ${q.p.sleeve}${q.p.half ? ' + 0.5' : ''} + ${q.p.thimble} × 0.01 = ${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm. Check zero first and hold the frame by the insulator.`
       : q.p.what === 0 ? 'For a bore, the largest reading is the true diameter; any tilt makes it read smaller.' : 'For a groove width or a depth, the smallest reading is the true size; any tilt makes it read larger.',
+    picture: q => q.variant === 'caliper' ? `Caliper: the vernier zero is just past ${q.p.main} mm on the main scale, and vernier line ${q.p.line} (of 20) lines up with a main-scale line.`
+      : `Micrometer: the sleeve shows ${q.p.sleeve} mm, the half-millimetre line is ${q.p.half ? 'visible' : 'not visible'}, and the thimble reads ${q.p.thimble}.`,
   },
   thermal: {
     title: 'Growth with temperature', lesson: '1.10',
@@ -199,13 +205,15 @@ const ja: Record<DrillId, DrillText> = {
   measure: {
     title: 'ノギス（nogisu）とマイクロメータ（maikurometa）の読み方', lesson: '1.8–1.9',
     intro: 'ノギス（0.05 mm）：本尺の目盛り＋一致したバーニヤ目盛り×0.05。マイクロメータ（0.01 mm）：スリーブのmm＋半目盛りが見えれば0.5＋シンブル×0.01。マイクロメータはラチェットを使います。',
-    prompt: q => q.variant === 'caliper' ? `0.05 mmのノギスで、バーニヤの0は本尺の${q.p.main} mmを少し過ぎ、バーニヤの${q.p.line}番目の線が本尺の線と一致しています。読みは？`
-      : q.variant === 'micrometer' ? `マイクロメータのスリーブは${q.p.sleeve} mm、0.5 mmの線は${q.p.half ? '見えています' : '見えていません'}。シンブルは${q.p.thimble}です。読みは？`
+    prompt: q => q.variant === 'caliper' ? '図の0.05 mmノギス（nogisu）を読みましょう。本尺の数字はcmです（3＝30 mm）。図が入りきらないときは横にスクロールします。'
+      : q.variant === 'micrometer' ? '図の0.01 mmマイクロメータ（maikurometa）を読みましょう。線の上がスリーブのmm、線の下が0.5 mm、右がシンブル（shinburu）です。'
       : `ノギスを少し揺らしながら${['内径（穴）', '溝幅', '深さ'][q.p.what!]}を測ります。どの読みを採りますか。`,
     field: () => 'mm',
-    explain: q => q.variant === 'caliper' ? `${q.p.main}＋${q.p.line}×0.05＝${fmt(q.p.main! + q.p.line! * 0.05)} mm。視差を防ぐため、目盛りは正面から読みます。`
-      : q.variant === 'micrometer' ? `${q.p.sleeve}${q.p.half ? '＋0.5' : ''}＋${q.p.thimble}×0.01＝${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm。最初に0点を確認し、防熱カバーを持ちます。`
+    explain: q => q.variant === 'caliper' ? `バーニヤの0は${q.p.main} mmを少し過ぎ、${q.p.line}番目の線が一致しています（0.1 mm単位のバーニヤの数字では${fmt(q.p.line! / 2)}）。${q.p.main}＋${q.p.line}×0.05＝${fmt(q.p.main! + q.p.line! * 0.05)} mm。視差を防ぐため、目盛りは正面から読みます。`
+      : q.variant === 'micrometer' ? `スリーブは${q.p.sleeve} mm${q.p.half ? 'で0.5 mmの線も見えます' : 'で0.5 mmの線は見えません'}。スリーブの線に合うシンブルの目盛りは${q.p.thimble}。${q.p.sleeve}${q.p.half ? '＋0.5' : ''}＋${q.p.thimble}×0.01＝${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm。最初に0点を確認し、防熱カバーを持ちます。`
       : q.p.what === 0 ? '穴は最大値が本当の径です。傾くと小さく読めます。' : '溝幅や深さは最小値が本当の寸法です。傾くと大きく読めます。',
+    picture: q => q.variant === 'caliper' ? `ノギス：バーニヤの0は本尺の${q.p.main} mmを少し過ぎ、バーニヤの${q.p.line}番目（20本中）の線が本尺の線と一致しています。`
+      : `マイクロメータ：スリーブは${q.p.sleeve} mm、0.5 mmの線は${q.p.half ? '見えています' : '見えていません'}、シンブルは${q.p.thimble}です。`,
   },
   thermal: {
     title: '温度による伸び', lesson: '1.10',

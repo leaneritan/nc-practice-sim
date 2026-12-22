@@ -11,6 +11,28 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Caliper and micrometer pictures in the measuring drill (PR 7 of the study series)
+
+**What:** the measuring drill's caliper and micrometer questions now show a drawn scale instead of describing it in words.
+- **Caliper:** a 0.05 mm vernier (20 divisions over 39 mm, so each is 1.95 mm) under a 1 mm main scale whose numbers are
+  centimetres (3 = 30 mm), as on a real caliper. The picture is drawn from the reading, so the right vernier line lines
+  up exactly and its neighbours are 0.05 mm off, as on the real tool. It is 22 px per mm and scrolls sideways on a phone.
+- **Micrometer:** sleeve with whole millimetres above the line and half millimetres below, the thimble edge at the
+  reading, and 50 thimble divisions around the sleeve line (numbers every 5). A half-millimetre line is shown only when
+  the thimble has uncovered it.
+- The old words are kept as the picture's description for screen readers, and the explanation after an answer now says
+  which vernier line lines up or which thimble line sits on the sleeve line.
+
+**Code:** `src/study/scales.ts` (pure geometry, tested in `scales.test.ts`), `src/study/ScalePicture.tsx` (SVG),
+`hasPicture` and the optional `picture` text in `drillMessages.ts`, `.scale-*` styles in `styles.css`.
+
+**Not checked:** I could not open the preview (Vercel login), so the pictures were checked with a line-only render of
+the same geometry, not in a browser. Thimble numbers increase upward in the picture; real micrometers are drawn both
+ways in guides, so that direction is a choice, not a rule.
+
+**How to check by hand:** 学習ハブ → ドリル → ノギスとマイクロメータの読み方 → 始める. A caliper or micrometer picture
+appears; answer, then the explanation names the line you should have found.
+
 ## 2026-12-23 · Backup file and program files (PR 6 of the study series)
 
 **What:**

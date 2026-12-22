@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { check, drillIds, makeRound } from './drills';
 import type { DrillId, Question, Result } from './drills';
-import { fmt } from './drillMessages';
+import { fmt, hasPicture } from './drillMessages';
+import { CaliperPicture, MicrometerPicture } from './ScalePicture';
 import { localDate } from './plan';
 import { useStudy } from './store';
 
@@ -49,6 +50,9 @@ function Session({ drill, onDone }: { drill: DrillId; onDone: () => void }) {
   return <section className="drill" aria-label={text.title}>
     <h4 ref={heading} tabIndex={-1}>{text.title} · {d.question(index + 1, round.length)}</h4>
     <p className="drill-prompt">{text.prompt(question)}</p>
+    {hasPicture(question) && (question.variant === 'caliper'
+      ? <CaliperPicture reading={question.p.main! + question.p.line! * 0.05} label={text.picture?.(question) ?? ''} />
+      : <MicrometerPicture reading={question.p.sleeve! + question.p.half! * 0.5 + question.p.thimble! * 0.01} thimble={question.p.thimble!} label={text.picture?.(question) ?? ''} />)}
     <form onSubmit={event => { event.preventDefault(); if (!answered) submit(); }}>
       {question.correct !== null && <fieldset className="drill-choices" disabled={!!answered}>
         <legend>{d.chooseOne}</legend>
