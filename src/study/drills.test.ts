@@ -12,7 +12,7 @@ describe('drills', () => {
         expect(m.items[id].prompt(q)).not.toMatch(/undefined|NaN/);
         expect(m.items[id].explain(q)).not.toMatch(/undefined|NaN/);
         for (const f of q.fields) expect(m.items[id].field(q, f.id)).toBeTruthy();
-        if (q.correct) { expect(q.choices).toContain(q.correct); expect(m.choices[q.correct as keyof typeof m.choices]).toBeTruthy(); }
+        if (q.correct) { expect(q.choices).toContain(q.correct); expect(m.items[id].choice?.(q, q.correct) ?? m.choices[q.correct as keyof typeof m.choices]).toBeTruthy(); }
       }
       expect(q.fields.length + (q.correct ? 1 : 0)).toBeGreaterThan(0);
     }
