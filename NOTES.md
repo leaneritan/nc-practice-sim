@@ -11,6 +11,31 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Backup file and program files (PR 6 of the study series)
+
+**What:**
+- Study hub → **バックアップ / Backup** tab: **Save backup file** downloads `nc-practice-backup-YYYY-MM-DD.json` with all
+  four saved stores (settings and setup, programs, lesson results and drafts, study data). **Restore** reads a file,
+  shows what it contains (date, programs, lesson results, ticks, cards) and replaces the data only after a second
+  press. The tab also shows whether the browser keeps this site's data (`navigator.storage.persisted()`) and offers a
+  button that asks it to (`navigator.storage.persist()`).
+- The Today card shows the last backup date and, after 7 days, a reminder.
+- PROGRAM → Program list: **Save program as file** (G-code as `.nc` text, Mazatrol as `.mazatrol.json`) and **Open
+  program file** (adds a new list entry; Mazatrol files from older versions are migrated, other JSON is refused).
+
+**Why:** browser storage is "best effort" and can be cleared (the roadmap's study-hub section ranked a backup second).
+Lesson export saved results only, not programs or setup.
+
+**How it works:** `src/backup.ts` takes each store's own `partialize`, `version`, `migrate` and `merge` from its persist
+options, so a restored file is checked exactly like a page load. Settings are restored first, because older Mazatrol
+programs are migrated with the restored G54. Format `{ format: "nc-practice-backup", version: 1, savedAt, parts }`,
+max 5 MB. `usePrograms.add` takes an optional starting source for EIA documents.
+
+**How to check by hand:** tick a lesson, save a backup, untick it, restore the file: the tick returns. Save a program as
+a file and open it again: a second list entry appears with the same content.
+
+**Not done:** no automatic or cloud backup (no accounts by design).
+
 ## 2026-12-23 · Pre-CYCLE START checklist (PR 5 of the study series)
 
 **What:** pressing CYCLE START for a new MEMORY run (machine idle or complete, not a resume) opens a **CYCLE STARTの前に /
@@ -180,7 +205,8 @@ entries for feed, facing and spot drill, README, `docs/nc-semantics.md`, and `AG
 - Lathe / INTEGREX mode (phase 7): waits on which machine the user starts on.
 - G41/G42 cutter compensation with D wear offsets.
 - Setup lessons: work origin with a touch probe, tool length (the shop uses a WASP-40 presetter).
-- Pre-CYCLE START setup checklist; glossary search; README screenshot; save programs to a file.
+- README screenshot. (Pre-CYCLE START checklist, glossary search and program files were built in Dec 2026.)
+- A separate "real" tool length to practise setup mistakes (tool longer than stored) in a run, not only in drills.
 - Reading long FeatureCAM-style programs; drawings and measuring practice.
 - RGH CBOR behaviour is not confirmed against a manual yet.
 - Other machine models (SVC 2000L long bed, PFH-4800 horizontal), tool wear.

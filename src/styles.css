@@ -276,3 +276,6 @@ button:disabled { opacity: .45; cursor: default; }
 .precheck-problems { background: #fff2be; border: 1px solid #d4ae3d; border-left-width: 4px; border-radius: 5px; padding: 10px 12px 10px 28px; color: #62450a; font-size: .88rem; }
 .precheck-ok { color: #2f6b4f; font-weight: 600; }
 .precheck-actions .start-key { padding: 12px 24px; border-radius: 6px; border: 1px solid #224d29; border-bottom-width: 4px; font-weight: 750; }
+.lesson-actions .file-button, .program-library .file-button { display: inline-flex; align-items: center; position: relative; border: 1px solid #234f3e; padding: 8px 20px; border-radius: 6px; color: #234f3e; cursor: pointer; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.file-button:focus-within { outline: 3px solid #bd7337; outline-offset: 4px; }

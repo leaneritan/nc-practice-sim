@@ -5,7 +5,18 @@ import { drillsEn, drillsJa } from './drillMessages';
 interface LessonText { title: string; practise: string }
 export const studyEn = {
   title: 'Study hub', open: 'Study hub', back: 'Back to simulator',
-  tabs: { today: 'Today', drills: 'Drills', cards: 'Word cards', words: 'Word list' },
+  tabs: { today: 'Today', drills: 'Drills', cards: 'Word cards', words: 'Word list', backup: 'Backup' },
+  backup: {
+    intro: 'Everything you do here is saved only in this browser. A browser can clear it (low disk space, clearing site data, or Safari after 7 days without a visit). Save a backup file now and then, and keep it in Google Drive or on your PC. The file holds settings and setup, programs, lesson results and drafts, and study data.',
+    save: 'Save backup file', open: 'Restore from a backup file…', never: 'No backup saved yet.', last: (date: string) => `Last backup: ${date}`,
+    confirmTitle: 'Restore this backup?', contains: (date: string, programs: number, lessons: number, ticks: number, cards: number) => `Saved ${date}: ${programs} programs, ${lessons} lesson results, ${ticks} roadmap ticks, ${cards} word cards.`,
+    replaceWarning: 'Your current data in this browser is replaced by the file. Save a backup first if you may want it back.',
+    replace: 'Replace my data with this backup', cancel: 'Cancel',
+    saved: 'Backup file saved. Check your downloads folder.', restored: 'Backup restored.', invalid: 'This is not a backup file from this site, or it is damaged. Nothing was changed.',
+    keepTitle: 'Keep data in this browser', keepIntro: 'You can ask the browser to keep this site’s data even when space is low. It may ask you or decide by itself.',
+    keepState: { unknown: 'Checking…', kept: 'This browser keeps this site’s data.', notKept: 'This browser may clear this site’s data when space is low.', unsupported: 'This browser cannot tell. Keep saving backup files.' },
+    keepAsk: 'Ask the browser to keep my data', reminder: (days: number) => days > 7 ? `Your last backup was ${days} days ago. Save a new one in the Backup tab.` : '',
+  },
   openDrill: (title: string) => `Drill: ${title}`,
   drills: drillsEn,
   openCards: (group: string) => `Word cards: ${group}`,
@@ -69,7 +80,18 @@ export type StudyMessages = typeof studyEn;
 
 export const studyJa: StudyMessages = {
   title: '学習ハブ', open: '学習ハブ', back: 'シミュレーターに戻る',
-  tabs: { today: '今日', drills: 'ドリル', cards: '単語カード', words: '用語検索' },
+  tabs: { today: '今日', drills: 'ドリル', cards: '単語カード', words: '用語検索', backup: 'バックアップ' },
+  backup: {
+    intro: 'ここでの記録は、このブラウザーの中だけに保存されます。ブラウザーが消すこともあります（空き容量不足、サイトデータの削除、Safariで7日間開かなかった場合）。ときどきバックアップファイルを保存し、GoogleドライブやPCに置いておきましょう。ファイルには設定・段取り、プログラム、レッスンの結果と作業中のデータ、学習データが入ります。',
+    save: 'バックアップファイルを保存', open: 'バックアップファイルから復元…', never: 'まだバックアップを保存していません。', last: (date: string) => `前回のバックアップ：${date}`,
+    confirmTitle: 'このバックアップを復元しますか', contains: (date: string, programs: number, lessons: number, ticks: number, cards: number) => `${date}に保存：プログラム${programs}件、レッスン結果${lessons}件、ロードマップのチェック${ticks}件、単語カード${cards}枚。`,
+    replaceWarning: 'このブラウザーの今のデータは、ファイルの内容に置き換わります。元に戻したい場合は、先にバックアップを保存してください。',
+    replace: 'このバックアップで置き換える', cancel: 'キャンセル',
+    saved: 'バックアップファイルを保存しました。ダウンロードフォルダーを確認してください。', restored: 'バックアップを復元しました。', invalid: 'このサイトのバックアップファイルではないか、壊れています。何も変更していません。',
+    keepTitle: 'このブラウザーにデータを残す', keepIntro: '空き容量が少なくても、このサイトのデータを消さないようブラウザーに頼めます。確認画面が出ることも、ブラウザーが自分で決めることもあります。',
+    keepState: { unknown: '確認中…', kept: 'このブラウザーはこのサイトのデータを残します。', notKept: '空き容量が少ないと、このブラウザーはこのサイトのデータを消すことがあります。', unsupported: 'このブラウザーでは確認できません。バックアップファイルの保存を続けてください。' },
+    keepAsk: 'データを残すようブラウザーに頼む', reminder: (days: number) => days > 7 ? `前回のバックアップから${days}日たちました。「バックアップ」タブで新しく保存しましょう。` : '',
+  },
   openDrill: (title: string) => `ドリル：${title}`,
   drills: drillsJa,
   openCards: (group: string) => `単語カード：${group}`,

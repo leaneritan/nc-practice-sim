@@ -27,7 +27,9 @@ It is a learning simulator, not a real CAM/CNC tool. Mainly used on a PC/laptop 
 - Pure TypeScript core in `src/nc/` (parsers, interpreter, Mazatrol-unit → toolpath expansion,
   simulation) with NO React inside, covered by Vitest unit tests.
 - 2D views: canvas. 3D view: three.js (@react-three/fiber OK).
-- State: Zustand. Programs, tool data and lesson progress saved in localStorage; export/import as JSON.
+- State: Zustand. Programs, tool data, lesson progress and study data saved in localStorage. `src/backup.ts` saves and
+  restores all stores in one file through each store's own migrate/merge; programs also save/open as single files.
+  A new persisted store must be added to `stores` in `src/backup.ts`.
 - Readable code with comments that explain the machining logic — I want to learn from the code too.
 
 ## Machine models

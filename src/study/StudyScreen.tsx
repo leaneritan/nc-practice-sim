@@ -7,10 +7,11 @@ import { countDue } from './srs';
 import { Cards } from './Cards';
 import { Words } from './Words';
 import { Drills } from './Drills';
+import { Backup } from './Backup';
 import type { DrillId } from './drills';
 import type { VocabGroup } from './vocab';
 
-export type StudyTab = 'today' | 'drills' | 'cards' | 'words';
+export type StudyTab = 'today' | 'drills' | 'cards' | 'words' | 'backup';
 
 /** One button that opens the place on this site where a lesson is practised. */
 export function PracticeButton({ item, onPractice }: { item: Practice; onPractice: (item: Practice) => void }) {
@@ -40,7 +41,7 @@ function LessonRow({ id, today, onPractice }: { id: StageOneId; today: string; o
 
 export default function StudyScreen({ onClose, onPractice, now }: { onClose: () => void; onPractice: (item: Practice) => void; now?: Date }) {
   const { t } = useI18n(), s = t.study;
-  const done = useStudy(state => state.done), cards = useStudy(state => state.cards);
+  const done = useStudy(state => state.done), cards = useStudy(state => state.cards), lastBackup = useStudy(state => state.lastBackup);
   const heading = useRef<HTMLHeadingElement>(null);
   const [tab, setTab] = useState<StudyTab>('today'), [group, setGroup] = useState<VocabGroup | null>(null);
   const [drill, setDrill] = useState<DrillId | null>(null);
@@ -58,11 +59,12 @@ export default function StudyScreen({ onClose, onPractice, now }: { onClose: () 
       <div className="lesson-actions"><button onClick={onClose}>{s.back}</button></div></div>
     <p>{s.intro}</p>
     <div className="lesson-actions study-tabs" role="group" aria-label={s.title}>
-      {(['today', 'drills', 'cards', 'words'] as const).map(id => <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); if (id === 'drills') setDrill(null); }}>{s.tabs[id]}</button>)}
+      {(['today', 'drills', 'cards', 'words', 'backup'] as const).map(id => <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); if (id === 'drills') setDrill(null); }}>{s.tabs[id]}</button>)}
     </div>
     {tab === 'drills' && <Drills drill={drill} onDrill={setDrill} />}
     {tab === 'cards' && <Cards group={group} onGroup={setGroup} now={now} />}
     {tab === 'words' && <Words />}
+    {tab === 'backup' && <Backup now={now} />}
     {tab === 'today' && <>
     <div className="study-grid">
       <section className="study-card" aria-labelledby="study-today">
@@ -72,6 +74,7 @@ export default function StudyScreen({ onClose, onPractice, now }: { onClose: () 
         <progress max={stageOneIds.length} value={count} aria-label={s.countDone(count, stageOneIds.length)} />
         <p>{s.cards.due(countDue(cards, today))}</p>
         <button className="secondary" onClick={() => { setGroup(null); setTab('cards'); }}>{s.cards.review}</button>
+        <p className="hint">{lastBackup ? s.backup.reminder(daysBetween(lastBackup, today)) || s.backup.last(lastBackup) : s.backup.never}</p>
       </section>
       <section className="study-card" aria-labelledby="study-week">
         <h3 id="study-week">{s.thisWeek}</h3>

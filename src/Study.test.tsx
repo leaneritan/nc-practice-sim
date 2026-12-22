@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { useAppStore } from './store';
 import { usePrograms } from './programs';
@@ -13,7 +13,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const lessonRow = (title: string) => within(screen.getByRole('list', { name: en.study.stageOne })).getByText(title).closest('li')!;
 beforeEach(() => {
   localStorage.clear();
-  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {}, cards: {}, newToday: { date: '', count: 0 }, newLimit: 10, drills: {} });
+  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {}, cards: {}, newToday: { date: '', count: 0 }, newLimit: 10, drills: {}, lastBackup: null });
   useAppStore.setState({ language: 'en', program: 'G91 G1 X-10. F60\nM30', workOffsets: defaultOffsets(), tools: defaultTools(), pocketWidth: 0, strictDecimals: true, optionalStop: false });
 });
 
@@ -80,5 +80,18 @@ describe('study hub', () => {
     expect(useStudy.getState().drills.zeros).toMatchObject({ rounds: 1, last: { total: 5 } });
     await user.click(button(en.study.drills.back));
     expect(screen.getByText(new RegExp(en.study.drills.lessonRef('1.5')))).toBeInTheDocument();
+  });
+  it('saves a backup file from the Backup tab and records the date', async () => {
+    const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
+    const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const user = userEvent.setup(); render(<App />);
+    await user.click(button(en.study.open)); await screen.findByRole('heading', { name: en.study.title });
+    await user.click(button(en.study.tabs.backup));
+    await user.click(button(en.study.backup.save));
+    expect(click).toHaveBeenCalledOnce();
+    expect(useStudy.getState().lastBackup).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(screen.getByRole('status')).toHaveTextContent(en.study.backup.saved);
+    created.mockRestore(); revoked.mockRestore(); click.mockRestore();
   });
 });

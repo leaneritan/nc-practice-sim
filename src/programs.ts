@@ -161,6 +161,8 @@ interface Library {
     name: string,
     kind: ProgramDocument["kind"],
     data?: MazatrolProgram,
+    /** Starting G-code for an EIA document, for example from an opened file. */
+    source?: string,
   ) => void;
   update: (document: ProgramDocument) => void;
 }
@@ -170,13 +172,13 @@ export const usePrograms = create<Library>()(
       documents: [],
       activeId: null,
       select: (activeId) => set({ activeId }),
-      add: (name, kind, data) =>
+      add: (name, kind, data, source) =>
         set((state) => {
           if (state.documents.length >= 100) return state;
           const id = crypto.randomUUID();
           const document: ProgramDocument =
             kind === "eia"
-              ? { id, name: name.trim().slice(0, 80), kind, source: "" }
+              ? { id, name: name.trim().slice(0, 80), kind, source: (source ?? "").slice(0, 200000) }
               : {
                   id,
                   name: name.trim().slice(0, 80),
