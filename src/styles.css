@@ -245,3 +245,24 @@ button:disabled { opacity: .45; cursor: default; }
 .flashcard-back { border-top: 1px dashed #b9c7ba; margin-top: 16px; padding-top: 14px; }
 .flashcard-back p { margin: 6px 0; }
 .study-cards .primary { min-width: 140px; padding: 12px 22px; }
+.drill-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.drill-list li { border: 1px solid #d6dfd3; border-radius: 8px; padding: 14px; background: #fffefa; display: grid; gap: 8px; align-content: start; }
+.drill-list small { display: block; color: #607762; }
+.drill-list p { font-size: .85rem; margin: 0; }
+.drill { max-width: 760px; }
+.drill-prompt { font-size: 1.05rem; font-weight: 600; }
+.drill fieldset { border: 1px solid #d6dfd3; border-radius: 8px; margin: 12px 0; padding: 10px 14px; }
+.drill legend { font-size: .8rem; color: #5d6d63; padding: 0 4px; }
+.drill-choices { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.drill-choices label, .drill-confidence label { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.drill-choices label.right { background: #dfeed6; font-weight: 700; }
+.drill-choices label.wrong { background: #fbe3da; text-decoration: line-through; }
+.drill-fields { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.drill-fields label { display: grid; gap: 4px; font-size: .85rem; }
+.drill-fields input { width: 140px; padding: 9px; border: 1px solid #aebfa4; border-radius: 5px; font: inherit; font-family: Consolas, monospace; }
+.drill-fields input[aria-invalid='true'] { border-color: #b3472c; background: #fff4f0; }
+.drill-fields small { color: #a43e27; }
+.drill-result { border-radius: 8px; padding: 14px; margin-top: 14px; }
+.drill-result.right { background: #e8f3e0; border-left: 4px solid #4d7539; }
+.drill-result.wrong { background: #fff1ea; border-left: 4px solid #b3472c; }
+.drill .primary { padding: 10px 22px; }

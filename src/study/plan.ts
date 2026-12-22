@@ -1,6 +1,7 @@
 import type { GuideChapter, MachineScreen } from '../guide/chapters';
 import type { LessonId } from '../lessons/types';
 import type { VocabGroup } from './vocab';
+import type { DrillId } from './drills';
 
 /**
  * The study plan follows the "CNC learning roadmap" (Stage 1, lessons 1.1–1.14, and an
@@ -20,16 +21,18 @@ export type Practice =
   | { kind: 'screen'; screen: MachineScreen; mode?: 'JOG' | 'HANDLE' | 'MEMORY' | 'EDIT' }
   | { kind: 'guide'; chapter: GuideChapter }
   /** Word cards inside the study hub, optionally one group of words. */
-  | { kind: 'cards'; group: VocabGroup };
+  | { kind: 'cards'; group: VocabGroup }
+  /** A drill inside the study hub. */
+  | { kind: 'drill'; drill: DrillId };
 
 export const practice: Record<StageOneId, Practice[]> = {
   '1.1': [{ kind: 'cards', group: 'shop' }],
   '1.2': [{ kind: 'guide', chapter: 'safety' }, { kind: 'cards', group: 'safety' }],
   '1.3': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'basics' }, { kind: 'cards', group: 'machines' }, { kind: 'cards', group: 'tools' }],
-  '1.4': [{ kind: 'screen', screen: 'POSITION', mode: 'JOG' }, { kind: 'guide', chapter: 'basics' }],
-  '1.5': [{ kind: 'screen', screen: 'WORK OFFSET' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'control' }],
-  '1.6': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'setup' }],
-  '1.7': [{ kind: 'screen', screen: 'PROGRAM', mode: 'EDIT' }, { kind: 'guide', chapter: 'gcode' }],
+  '1.4': [{ kind: 'drill', drill: 'axes' }, { kind: 'screen', screen: 'POSITION', mode: 'JOG' }, { kind: 'guide', chapter: 'basics' }],
+  '1.5': [{ kind: 'drill', drill: 'zeros' }, { kind: 'screen', screen: 'WORK OFFSET' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'control' }],
+  '1.6': [{ kind: 'drill', drill: 'offsets' }, { kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'setup' }],
+  '1.7': [{ kind: 'drill', drill: 'absinc' }, { kind: 'screen', screen: 'PROGRAM', mode: 'EDIT' }, { kind: 'guide', chapter: 'gcode' }],
   '1.8': [{ kind: 'cards', group: 'measuring' }],
   '1.9': [{ kind: 'cards', group: 'measuring' }],
   '1.10': [],
@@ -44,8 +47,8 @@ export const weekIds = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9', 'w
 export type WeekId = typeof weekIds[number];
 export const weeks: { id: WeekId; start: string; lessons: StageOneId[]; practice: Practice[] }[] = [
   { id: 'w1', start: '2026-12-14', lessons: ['1.1', '1.2', '1.3'], practice: [] },
-  { id: 'w2', start: '2026-12-21', lessons: ['1.4', '1.5', '1.6'], practice: [] },
-  { id: 'w3', start: '2026-12-28', lessons: ['1.7', '1.8'], practice: [] },
+  { id: 'w2', start: '2026-12-21', lessons: ['1.4', '1.5', '1.6'], practice: [{ kind: 'drill', drill: 'axes' }, { kind: 'drill', drill: 'zeros' }, { kind: 'drill', drill: 'offsets' }] },
+  { id: 'w3', start: '2026-12-28', lessons: ['1.7', '1.8'], practice: [{ kind: 'drill', drill: 'absinc' }] },
   { id: 'w4', start: '2027-01-04', lessons: ['1.9', '1.10'], practice: [] },
   { id: 'w5', start: '2027-01-11', lessons: ['1.11', '1.12'], practice: [{ kind: 'lesson', lesson: 'drill' }] },
   { id: 'w6', start: '2027-01-18', lessons: ['1.13', '1.14'], practice: [] },

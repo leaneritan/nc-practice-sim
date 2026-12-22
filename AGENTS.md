@@ -95,6 +95,8 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
   the site is for practice. Saved in localStorage key `nc-practice-study-v1`. Only lesson numbers, short titles and
   practice links are copied from the roadmap; never company material.
   Word cards (`src/study/vocab.ts`, 155 roadmap words, `srs.ts` boxes 1/3/7/14/30 days) and a searchable word list.
+  Drills (`src/study/drills.ts`): seeded 5-question rounds with sure/unsure, explanations and saved results.
+  New drill = generator in `drills.ts` + text in `drillMessages.ts` (ja and en) + a link in `plan.ts`.
 - 段取り (Setup) checklist before CYCLE START: work origin set? tools in TOOL DATA? stock size? coolant?
 - Glossary search: the study hub's word list searches the 155 roadmap words and all <Term>s.
 - Visible note on start screen (in both languages): "練習用シミュレーター — 実機の操作は必ず会社の指導に従うこと /

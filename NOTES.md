@@ -11,6 +11,30 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Study hub: drills for roadmap lessons 1.4–1.7 (PR 3 of the study series)
+
+**What:** a **ドリル / Drills** tab in the study hub with four drills of 5 questions each, made fresh every round:
+- **Axes (1.4):** table moves left → tool moves +X relative to the part; spindle head up → +Z; which jog key to press.
+- **Work zero (1.5):** work ↔ machine coordinates with G54, machine Z with G43 H, and the new G54 when the zero moves to
+  the block centre. Uses this simulator's rule: machine = G54 + work (+ tool length in Z).
+- **Offsets (1.6):** a tool longer or shorter than stored, the wrong H number, and which way to change a wear value.
+- **G90/G91 (1.7):** write a move both ways, where an incremental move ends, strict decimals (X25 = 0.025 mm), microns.
+Each question asks "sure / not sure" before checking; the summary counts confident wrong answers, as the roadmap's
+check method suggests. Results (rounds, best, last) are saved. Roadmap lessons 1.4–1.7 and weeks 2–3 link to them.
+
+**Code:** `src/study/drills.ts` (seeded generators, `check`, `readNumber` that accepts −, full-width digits and a comma),
+`drillMessages.ts` (ja/en prompts, field labels, explanations), `Drills.tsx`. Stats in `nc-practice-study-v1` → `drills`.
+
+**Accuracy notes:** axis directions follow the usual machine-tool convention (tool motion relative to the part; ISO 841
+style). Which unit moves on the FJV-250 (table in X, head in Y?) is not confirmed from a Mazak source, so the drills
+ask about "the table" and "the spindle head" in general. Wear-offset sign rules differ between controls; the
+explanation says to follow the shop's sheet.
+
+**How to check by hand:** 学習ハブ → 1.5 → ドリル：機械原点とワーク原点 → 5問はじめる. Answer, choose 自信あり, 答え合わせ:
+the result and the working are shown. After 5 questions the score is saved and shown in the list.
+
+**Not done:** speeds and feeds, G/M codes, tolerances and thermal growth come in the next PR.
+
 ## 2026-12-23 · Study hub: word cards and word list (PR 2 of the study series)
 
 **What:** two new tabs in the study hub.

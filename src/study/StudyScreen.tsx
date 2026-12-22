@@ -6,14 +6,17 @@ import { useStudy } from './store';
 import { countDue } from './srs';
 import { Cards } from './Cards';
 import { Words } from './Words';
+import { Drills } from './Drills';
+import type { DrillId } from './drills';
 import type { VocabGroup } from './vocab';
 
-export type StudyTab = 'today' | 'cards' | 'words';
+export type StudyTab = 'today' | 'drills' | 'cards' | 'words';
 
 /** One button that opens the place on this site where a lesson is practised. */
 export function PracticeButton({ item, onPractice }: { item: Practice; onPractice: (item: Practice) => void }) {
   const { t } = useI18n(), s = t.study;
-  const label = item.kind === 'cards' ? s.openCards(s.groups[item.group])
+  const label = item.kind === 'drill' ? s.openDrill(s.drills.items[item.drill].title)
+    : item.kind === 'cards' ? s.openCards(s.groups[item.group])
     : item.kind === 'lesson' ? s.openLesson(t.lessons.items[item.lesson].title)
     : item.kind === 'guide' ? s.openGuide(t.guide.chapters[item.chapter])
     : item.mode ? s.withMode(t.panel.screens[item.screen], s.modes[item.mode]) : s.openScreen(t.panel.screens[item.screen]);
@@ -40,9 +43,14 @@ export default function StudyScreen({ onClose, onPractice, now }: { onClose: () 
   const done = useStudy(state => state.done), cards = useStudy(state => state.cards);
   const heading = useRef<HTMLHeadingElement>(null);
   const [tab, setTab] = useState<StudyTab>('today'), [group, setGroup] = useState<VocabGroup | null>(null);
+  const [drill, setDrill] = useState<DrillId | null>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   // Word cards open inside the hub; everything else leaves it for the simulator, a lesson or the guide.
-  const practise = (item: Practice) => { if (item.kind === 'cards') { setGroup(item.group); setTab('cards'); } else onPractice(item); };
+  const practise = (item: Practice) => {
+    if (item.kind === 'cards') { setGroup(item.group); setTab('cards'); }
+    else if (item.kind === 'drill') { setDrill(item.drill); setTab('drills'); }
+    else onPractice(item);
+  };
   const today = localDate(now), week = weekFor(today), next = nextLesson(done);
   const count = stageOneIds.filter(id => done[id]).length;
   return <section className="study panel" aria-label={s.title}>
@@ -50,8 +58,9 @@ export default function StudyScreen({ onClose, onPractice, now }: { onClose: () 
       <div className="lesson-actions"><button onClick={onClose}>{s.back}</button></div></div>
     <p>{s.intro}</p>
     <div className="lesson-actions study-tabs" role="group" aria-label={s.title}>
-      {(['today', 'cards', 'words'] as const).map(id => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{s.tabs[id]}</button>)}
+      {(['today', 'drills', 'cards', 'words'] as const).map(id => <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); if (id === 'drills') setDrill(null); }}>{s.tabs[id]}</button>)}
     </div>
+    {tab === 'drills' && <Drills drill={drill} onDrill={setDrill} />}
     {tab === 'cards' && <Cards group={group} onGroup={setGroup} now={now} />}
     {tab === 'words' && <Words />}
     {tab === 'today' && <>

@@ -13,7 +13,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const lessonRow = (title: string) => within(screen.getByRole('list', { name: en.study.stageOne })).getByText(title).closest('li')!;
 beforeEach(() => {
   localStorage.clear();
-  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {}, cards: {}, newToday: { date: '', count: 0 }, newLimit: 10 });
+  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {}, cards: {}, newToday: { date: '', count: 0 }, newLimit: 10, drills: {} });
   useAppStore.setState({ language: 'en', program: 'G91 G1 X-10. F60\nM30', workOffsets: defaultOffsets(), tools: defaultTools(), pocketWidth: 0, strictDecimals: true, optionalStop: false });
 });
 
@@ -63,5 +63,22 @@ describe('study hub', () => {
     await user.type(screen.getByRole('searchbox'), 'kikai genten');
     const table = screen.getByRole('table', { name: en.study.words.roadmap });
     expect(within(table).getByText('原点 / 機械原点 / ワーク原点')).toBeInTheDocument();
+  });
+  it('runs a drill from a roadmap lesson: answer, check, explanation, and the result is saved', async () => {
+    const user = userEvent.setup(); render(<App />);
+    await user.click(button(en.study.open)); await screen.findByRole('heading', { name: en.study.title });
+    const zeros = lessonRow(en.study.lessons['1.5'].title);
+    await user.click(within(zeros).getByRole('button', { name: en.study.openDrill(en.study.drills.items.zeros.title) }));
+    await user.click(screen.getByRole('button', { name: `${en.study.drills.start}: ${en.study.drills.items.zeros.title}` }));
+    for (let i = 0; i < 5; i++) {
+      for (const box of screen.queryAllByRole('textbox')) await user.type(box, '0');
+      await user.click(screen.getByRole('radio', { name: en.study.drills.sure }));
+      await user.click(button(en.study.drills.check));
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      await user.click(button(i < 4 ? en.study.drills.next : en.study.drills.finish));
+    }
+    expect(useStudy.getState().drills.zeros).toMatchObject({ rounds: 1, last: { total: 5 } });
+    await user.click(button(en.study.drills.back));
+    expect(screen.getByText(new RegExp(en.study.drills.lessonRef('1.5')))).toBeInTheDocument();
   });
 });

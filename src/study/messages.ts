@@ -1,10 +1,13 @@
 import type { StageOneId, WeekId } from './plan';
 import type { VocabGroup } from './vocab';
+import { drillsEn, drillsJa } from './drillMessages';
 
 interface LessonText { title: string; practise: string }
 export const studyEn = {
   title: 'Study hub', open: 'Study hub', back: 'Back to simulator',
-  tabs: { today: 'Today', cards: 'Word cards', words: 'Word list' },
+  tabs: { today: 'Today', drills: 'Drills', cards: 'Word cards', words: 'Word list' },
+  openDrill: (title: string) => `Drill: ${title}`,
+  drills: drillsEn,
   openCards: (group: string) => `Word cards: ${group}`,
   cards: {
     intro: '155 shop-floor words from your roadmap. Say the answer out loud before you show it. "Got it" brings the word back after 1, 3, 7, 14, then 30 days. "Again" brings it back today.',
@@ -66,7 +69,9 @@ export type StudyMessages = typeof studyEn;
 
 export const studyJa: StudyMessages = {
   title: '学習ハブ', open: '学習ハブ', back: 'シミュレーターに戻る',
-  tabs: { today: '今日', cards: '単語カード', words: '用語検索' },
+  tabs: { today: '今日', drills: 'ドリル', cards: '単語カード', words: '用語検索' },
+  openDrill: (title: string) => `ドリル：${title}`,
+  drills: drillsJa,
   openCards: (group: string) => `単語カード：${group}`,
   cards: {
     intro: 'ロードマップの現場用語155語です。答えを見る前に声に出して言いましょう。「覚えていた」は1・3・7・14・30日後に、「もう一度」は今日中にもう一度出ます。',
