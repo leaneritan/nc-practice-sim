@@ -108,7 +108,7 @@ const en: Record<DrillId, DrillText> = {
   },
   speeds: {
     title: 'Speeds and feeds', lesson: '1.11',
-    intro: 'n = vc × 1000 ÷ (π × D). vc = π × D × n ÷ 1000. Table feed vf = fz × flutes × n. A Mazatrol FR is mm per revolution, so F (mm/min) = n × FR. A G84 tap: F = S × pitch. Answers within 2% count.',
+    intro: 'n = vc × 1000 ÷ (π × D). vc = π × D × n ÷ 1000. Table feed vf = fz × flutes × n. A Mazatrol FR is mm per revolution, so F (mm/min) = n × FR. A G84 tap: F = S × pitch. Answers within 2% count. A real example from an OSG catalogue: a Ø10 carbide 3-flute end mill in A5052 at vc 200 m/min and fz 0.08 mm turns at about 6370 min⁻¹ and feeds about 1530 mm/min.',
     prompt: q => q.variant === 'rpm' ? `Cutting speed ${q.p.vc} m/min with a Ø${q.p.d} mm tool. What spindle speed n (min⁻¹)?`
       : q.variant === 'vc' ? `A Ø${q.p.d} mm tool turns at ${q.p.n} min⁻¹. What is the cutting speed vc (m/min)?`
       : q.variant === 'feed' ? `An end mill with ${q.p.z} flutes at ${q.p.n} min⁻¹, feed per tooth ${fmt(q.p.fz!)} mm. What table feed vf (mm/min)?`
@@ -216,7 +216,7 @@ const ja: Record<DrillId, DrillText> = {
   },
   speeds: {
     title: '切削条件の計算', lesson: '1.11',
-    intro: 'n＝vc×1000÷(π×D)、vc＝π×D×n÷1000、テーブル送りvf＝fz×刃数×n。MazatrolのFRは1回転あたりのmmなので、F（mm/min）＝n×FR。G84のタップはF＝S×ピッチ。2%以内なら正解です。',
+    intro: 'n＝vc×1000÷(π×D)、vc＝π×D×n÷1000、テーブル送りvf＝fz×刃数×n。MazatrolのFRは1回転あたりのmmなので、F（mm/min）＝n×FR。G84のタップはF＝S×ピッチ。2%以内なら正解です。OSGのカタログの実例：Ø10の超硬3枚刃エンドミルでA5052を削るとき、vc 200 m/min・fz 0.08 mmで、約6370 min⁻¹・送り約1530 mm/minです。',
     prompt: q => q.variant === 'rpm' ? `切削速度${q.p.vc} m/min、工具径Ø${q.p.d} mm。回転数n（min⁻¹）は？`
       : q.variant === 'vc' ? `Ø${q.p.d} mmの工具が${q.p.n} min⁻¹で回っています。切削速度vc（m/min）は？`
       : q.variant === 'feed' ? `${q.p.z}枚刃のエンドミル、${q.p.n} min⁻¹、1刃当たりの送り${fmt(q.p.fz!)} mm。テーブル送りvf（mm/min）は？`
