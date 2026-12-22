@@ -38,8 +38,9 @@ describe('study plan dates', () => {
 
 describe('saved study data', () => {
   it('keeps valid ticks and drops anything else', () => {
-    expect(restoreStudy({ done: { '1.1': '2026-12-20', '1.2': 'yesterday', '9.9': '2026-12-20' } })).toEqual({ done: { '1.1': '2026-12-20' } });
-    expect(restoreStudy(null)).toEqual({ done: {} });
-    expect(restoreStudy({ done: 'x' })).toEqual({ done: {} });
+    // Only the ticks are checked here; later study data (cards, drills) has its own tests.
+    expect(restoreStudy({ done: { '1.1': '2026-12-20', '1.2': 'yesterday', '9.9': '2026-12-20' } }).done).toEqual({ '1.1': '2026-12-20' });
+    expect(restoreStudy(null).done).toEqual({});
+    expect(restoreStudy({ done: 'x' }).done).toEqual({});
   });
 });
