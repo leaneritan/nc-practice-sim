@@ -53,7 +53,9 @@ machine terms and no search.
 
 **Data:** card state is saved with the study ticks in `nc-practice-study-v1`: `cards` (key `"<word id>:ja"` or `":en"`
 → `{ box, due, reviews, lapses }`), `newToday`, `newLimit`. Word ids (`tools-03`) are stable; edit text freely but keep
-ids. 13 words are marked `unsure` because the roadmap could not confirm their reading or screen label.
+ids. 7 words are marked `unsure` because no public source confirmed their reading or Mazatrol screen label (mostly
+Japanese Mazatrol screen names). Dec 23 source check: Mitutoyo quick guide (caliper max/min), MONOist on φ (JIS reads
+まる or ファイ), TRUSCO (パラレルブロック = 平行台), Ozaki PEACOCK (ピクテスト), OSG (aluminium speeds) and 労働新聞 (ご安全に).
 
 **How to check by hand:** 学習ハブ → 単語カード → カードを始める. 町工場 shows; 答えを見る shows machi-kōba; 覚えていた moves on.
 Reload: the next session shows the remaining new words; the first card returns tomorrow. 用語検索: type "kikai genten".
