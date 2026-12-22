@@ -97,7 +97,8 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
   Word cards (`src/study/vocab.ts`, 155 roadmap words, `srs.ts` boxes 1/3/7/14/30 days) and a searchable word list.
   Drills (`src/study/drills.ts`): seeded 5-question rounds with sure/unsure, explanations and saved results.
   New drill = generator in `drills.ts` + text in `drillMessages.ts` (ja and en) + a link in `plan.ts`.
-- 段取り (Setup) checklist before CYCLE START: work origin set? tools in TOOL DATA? stock size? coolant?
+- 段取り (Setup) checklist before CYCLE START (built Dec 2026: `PreStartCheck.tsx`, `src/nc/precheck.ts`): work zero in use,
+  tools from TOOL DATA, G43 H vs tool in spindle, missing G43, decimal warnings, SINGLE BLOCK / 25% rapid, two hand checks.
 - Glossary search: the study hub's word list searches the 155 roadmap words and all <Term>s.
 - Visible note on start screen (in both languages): "練習用シミュレーター — 実機の操作は必ず会社の指導に従うこと /
   Practice simulator — always follow company training on real machines."

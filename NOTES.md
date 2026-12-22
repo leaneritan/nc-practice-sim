@@ -11,6 +11,30 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Pre-CYCLE START checklist (PR 5 of the study series)
+
+**What:** pressing CYCLE START for a new MEMORY run (machine idle or complete, not a resume) opens a **CYCLE STARTの前に /
+Before CYCLE START** dialog (`src/components/PreStartCheck.tsx`):
+- the work zero that will be used (Mazatrol WPC, or the first G54–G59 in the program) in machine coordinates;
+- the tools the program calls, from TOOL DATA (type, Ø, length), and any T number that is not in TOOL DATA;
+- warnings from `src/nc/precheck.ts`: a G43 H that does not match the tool in the spindle (classic crash cause,
+  roadmap lesson 1.6), cutting without any G43, decimal-point warnings, and a program that does not parse;
+- first-run buttons: SINGLE BLOCK on, rapid override 25%;
+- two hand checks (work zero checked; hands clear, door closed, coolant ready) that must be ticked before its
+  CYCLE START is enabled, as in point-and-call (指差呼称 shisa koshō).
+"Show this check before every new run" is saved as `preStartCheck` (default on) in `nc-practice-phase1`. MDI runs,
+resumes after FEED HOLD or single-block stops, and lessons are not affected.
+
+**Tests:** `src/nc/precheck.test.ts`, `src/PreStart.test.tsx`. Older UI tests press CYCLE START directly, so
+`src/test/setup.ts` seeds saved settings with the checklist off before each test file (the store is not imported
+there, so `vi.mock('../setup')` in legacy tests still works).
+
+**How to check by hand:** load sample 03 (tapping), MEMORY, CYCLE START: the checklist lists T2, T3 and their lengths.
+Change a G43 H2 to H1 after T2 M06 and try again: a warning names the line.
+
+**Not done:** the check reads the program text only. It does not know the stock size or fixture, and the real-machine
+version of this list must come from the shop.
+
 ## 2026-12-23 · Study hub: drills for measuring, speeds and feeds, codes and tolerances (PR 4 of the study series)
 
 **What:** five more drills, linked from roadmap lessons 1.8–1.13 and weeks 3–6:

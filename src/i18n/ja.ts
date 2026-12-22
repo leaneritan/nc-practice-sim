@@ -1,4 +1,5 @@
 import { studyJa } from '../study/messages';
+import { precheckJa } from '../components/precheckMessages';
 import { lessonJa } from '../lessons/messages';
 import { en } from './en';
 import type { Messages } from './en';
@@ -6,6 +7,7 @@ import type { Messages } from './en';
 export const ja: Messages = {
   lessons: lessonJa,
   study: studyJa,
+  precheck: precheckJa,
   guide: {
     title: '使い方ガイド', help: 'ヘルプ', symbol: '?', back: 'シミュレーターに戻る', contents: 'ガイドの目次',
     loading: 'ガイドを開いています…', table: '参照表',

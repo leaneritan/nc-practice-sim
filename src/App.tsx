@@ -21,10 +21,11 @@ import { ToolDataScreen, WorkOffsetScreen } from './components/SetupScreens';
 import { ControlPanel } from './components/ControlPanel';
 import type { JogInput } from './components/ControlPanel';
 import PracticePreview from './PracticePreview';
+import { PreStartCheck } from './components/PreStartCheck';
 import type { Practice } from './study/plan';
 import type { LessonId } from './lessons/types';
 import { parseProgram } from './nc';
-import type { InterpreterOptions, Vec3 } from './nc';
+import type { InterpreterOptions, Vec3, WorkSystem } from './nc';
 import { activeWorkShift, machineToWork } from './nc/coordinates';
 import { createMachine, cycleStart, distanceRemaining, feedHold, locked, manualMove, motionRate, currentSegment,
   emergencyStop, resetMachine, setControls, setCoolant, setMode, tickMachine, visibleSegments } from './nc/machine';
@@ -52,6 +53,7 @@ export default function App() {
   const [guideChapter, setGuideChapter] = useState<GuideChapter | null>(null);
   const [lessonView, setLessonView] = useState<'lessons' | 'progress' | null>(null);
   const [studyOpen, setStudyOpen] = useState(false);
+  const [precheckOpen, setPrecheckOpen] = useState(false);
   const [lessonStart, setLessonStart] = useState<LessonId>('face');
   const lessonReturnFocus = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -79,6 +81,17 @@ export default function App() {
   const actualSpeed = machine.state.spindle === 'off' ? 0 : machine.state.speed * machine.controls.spindle / 100;
   const editable = !busy && machine.status !== 'alarm' && (machine.mode === 'EDIT' || machine.mode === 'MDI');
   function invalidate() { setMachine(current => resetMachine(current)); }
+  function runCycle() {
+    setMachine(current => expansion?.issues.length && current.mode !== 'MDI' ? { ...current, status: 'alarm', alarms: [{ code: 'unitParameters', line: 0, detail: expansion.issues[0]!.unit }] } : cycleStart(current, current.mode === 'MDI' ? mdi : memorySource, current.mode === 'MDI' ? { ...options, sourceUnits: undefined } : options));
+    setScreen('POSITION');
+  }
+  /** The work zero a new MEMORY run will use: Mazatrol WPC, or the first G54–G59 in the program. */
+  const startFrame = useMemo(() => {
+    if (expansion?.wpc) return { name: 'WPC', zero: { x: expansion.wpc.x, y: expansion.wpc.y, z: expansion.wpc.z } };
+    const found = /G\s*5([4-9])(?!\d)/.exec(memorySource.replace(/\([^)]*\)/g, ' ').toUpperCase());
+    const system = (found ? 50 + Number(found[1]) : machine.state.workSystem) as WorkSystem;
+    return { name: `G${system}`, zero: store.workOffsets[system] };
+  }, [expansion, memorySource, machine.state.workSystem, store.workOffsets]);
   function openLessons(view: 'lessons' | 'progress') {
     if (!lessonView && document.activeElement instanceof HTMLElement) lessonReturnFocus.current = document.activeElement;
     setGuideChapter(null); setJogInput(null); setMachine(feedHold); setStudyOpen(false); setLessonView(view);
@@ -239,7 +252,7 @@ export default function App() {
           <button role="tab" id={`tab-${id.replaceAll(' ', '-')}`} aria-controls="machine-screen" aria-selected={screen === id} key={id} onClick={() => setScreen(id as Screen)}>{label}</button>)}</nav>
       </div>
       <ControlPanel help={<HelpButton chapter="controls" onOpen={openGuide} />} machine={machine} mode={mode => { setJogInput(null); setMachine(current => setMode(current, mode)); setScreen(['EDIT', 'MDI'].includes(mode) ? 'PROGRAM' : 'POSITION'); }}
-        start={() => { setMachine(current => expansion?.issues.length && current.mode !== 'MDI' ? { ...current, status: 'alarm', alarms: [{ code: 'unitParameters', line: 0, detail: expansion.issues[0]!.unit }] } : cycleStart(current, current.mode === 'MDI' ? mdi : memorySource, current.mode === 'MDI' ? { ...options, sourceUnits: undefined } : options)); setScreen('POSITION'); }}
+        start={() => { if (store.preStartCheck && machine.mode === 'MEMORY' && ['idle', 'complete'].includes(machine.status) && !machine.emergency) setPrecheckOpen(true); else runCycle(); }}
         hold={() => { setJogInput(null); setMachine(feedHold); }} reset={() => { setJogInput(null); setMachine(resetMachine); }}
         emergency={() => { setJogInput(null); setMachine(emergencyStop); setScreen('POSITION'); }}
         controls={changes => setMachine(current => setControls(current, changes))} coolant={() => setMachine(setCoolant)} handle={handle} setHandle={setHandle}
@@ -248,6 +261,8 @@ export default function App() {
     </div>
     <section className="panel setup-actions"><HelpButton chapter="setup" onOpen={openGuide} /><button disabled={busy} onClick={() => { setJogInput(null); store.resetSetup(); setMachine(setControls(createMachine(machineHome), { optionalStop: store.optionalStop })); }}>{t.sim.resetSetup}</button><p className="hint">{t.sim.resetHint}</p>
       <button disabled={busy} onClick={() => setMachine(current => ({ ...resetMachine(current), stock: createStock() }))}>{t.sim.newStock}</button><p className="hint">{t.sim.stockHint}</p></section>
+    {precheckOpen && <PreStartCheck source={memorySource} tools={store.tools} workName={startFrame.name} workZero={startFrame.zero} controls={machine.controls}
+      onControls={changes => setMachine(current => setControls(current, changes))} onCancel={() => setPrecheckOpen(false)} onStart={() => { setPrecheckOpen(false); runCycle(); }} />}
     {machine.alarms.length > 0 && screen !== 'ALARM' && <button className="alarm-summary" onClick={() => setScreen('ALARM')}>{t.panel.screens.ALARM} · {t.line} {machine.alarms[0]!.line} · {t.alarms[machine.alarms[0]!.code]}</button>}
     <section className="panel glossary-panel" aria-labelledby="glossary-heading"><h2 id="glossary-heading">{t.glossary}</h2><p className="hint">{t.glossaryHint}</p>
       <HelpButton chapter="start" onOpen={openGuide} />

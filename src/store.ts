@@ -22,6 +22,9 @@ interface AppState {
   setOptionalStop: (value: boolean) => void;
   setLanguage: (language: Language) => void;
   setProgram: (program: string) => void;
+  /** Show the pre-CYCLE START checklist before each new MEMORY run. */
+  preStartCheck: boolean;
+  setPreStartCheck: (value: boolean) => void;
 }
 // Storage can be disabled or full. Editing and language switching must still work.
 export const safeStorage = {
@@ -48,6 +51,7 @@ export const useAppStore = create<AppState>()(persist(
     setOptionalStop: (optionalStop) => set({ optionalStop }),
     setLanguage: (language) => set({ language }),
     setProgram: (program) => set({ program }),
+    preStartCheck: true, setPreStartCheck: (preStartCheck) => set({ preStartCheck }),
   }),
   {
     name: 'nc-practice-phase1',
@@ -55,7 +59,7 @@ export const useAppStore = create<AppState>()(persist(
     version: 1,
     migrate: (saved, version) => version < 1 && saved && typeof saved === 'object' ? { ...(saved as object), strictDecimals: true } : saved,
     storage: createJSONStorage(() => safeStorage),
-    partialize: ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools }) => ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools }),
+    partialize: ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools, preStartCheck }) => ({ pocketWidth, language, program, strictDecimals, optionalStop, workOffsets, tools, preStartCheck }),
     merge: (persisted, current) => {
       const saved = persisted as Partial<AppState> | null;
       return {
@@ -64,6 +68,7 @@ export const useAppStore = create<AppState>()(persist(
         pocketWidth: typeof saved?.pocketWidth === 'number' && Number.isFinite(saved.pocketWidth) && saved.pocketWidth >= 0 && saved.pocketWidth <= 1000 ? saved.pocketWidth : 0,
         strictDecimals: typeof saved?.strictDecimals === 'boolean' ? saved.strictDecimals : true,
         optionalStop: saved?.optionalStop === true,
+        preStartCheck: typeof saved?.preStartCheck === 'boolean' ? saved.preStartCheck : current.preStartCheck,
         language: saved?.language === 'en' ? 'en' : 'ja',
         program: typeof saved?.program === 'string' ? saved.program : current.program,
       };

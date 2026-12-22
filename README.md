@@ -18,6 +18,7 @@ npm run preview         # Serve the production build
 ```
 
 - Open **Study hub** in the header for the CNC learning roadmap: today's date and days left until 1 March, this week's roadmap lessons, the next lesson to study, and all 14 Stage 1 lessons with a tick box and buttons that open the screen, mode, lesson or guide chapter where each one is practised. Lessons themselves are taught in the chat with Claude.
+- A new **MEMORY** run first opens the **Before CYCLE START** checklist: work zero in use, the program's tools from TOOL DATA, warnings for a G43 H that does not match the spindle tool, missing G43 or missing decimal points, buttons for SINGLE BLOCK and 25% rapid, and two hand checks to tick. It can be switched off in the dialog.
 - In the study hub, **Drills** gives 5 fresh questions at a time for roadmap lessons 1.4–1.7: axis directions, work zero and machine coordinates (G54, G43 H), tool length and wear offset errors, and G90/G91 with decimal points and microns; and for 1.8–1.13: reading a caliper and a micrometer, growth with temperature, speeds and feeds (including Mazatrol FR and tapping F), G and M codes, and JIS B 0405 general tolerances with drawing marks. Each answer asks whether you were sure, then shows the working.
 - In the study hub, **Word cards** reviews the roadmap's 155 shop-floor words with spaced repetition (Got it: back in 1, 3, 7, 14, then 30 days; Again: back today; English → Japanese cards start once a word is in box 2). **Word list** searches those words and the simulator glossary in Japanese, romaji (accents optional) or English.
 - Open **Lessons** in the header. Choose a part and track, read the dimension table and hint, then edit the deliberately unfinished starter. **Run and check** starts with fresh default stock/tools without changing free practice. Try lesson 1: select **3 · FACE MILL**, change depth from 0.5 to **1**, regenerate tools, and check for **Pass**. Repeat on the EIA track with facing passes at Z−1.
@@ -71,6 +72,7 @@ npm run preview         # 本番用ビルドの確認
 ```
 
 - ヘッダーの**学習ハブ**では学習ロードマップを確認できます。今日の日付と3月1日までの日数、今週のレッスン、次に学ぶレッスン、ステージ1の全14レッスン（チェック欄と、練習する画面・モード・レッスン・ガイド章を開くボタン付き）を表示します。レッスン自体はClaudeとのチャットで学びます。
+- 新しい**MEMORY**運転では、まず「**CYCLE STARTの前に**」チェックリストが開きます。使うワーク原点、TOOL DATAの工具、主軸の工具と合わないG43 H・G43なし・小数点なしの警告、SINGLE BLOCKと早送り25%のボタン、2つの確認欄があります。ダイアログで表示をオフにできます。
 - 学習ハブの**ドリル**では、ロードマップのレッスン1.4〜1.7用に毎回5問を出題します（軸の向き、ワーク原点と機械座標（G54・G43 H）、工具長・摩耗補正のずれ、G90/G91と小数点・ミクロン）。レッスン1.8〜1.13用には、ノギス・マイクロメータの読み方、温度による伸び、切削条件（MazatrolのFRとタップのFを含む）、GコードとMコード、JIS B 0405の普通公差と図面記号のドリルがあります。答えるたびに自信の有無を選び、解き方を表示します。
 - 学習ハブの**単語カード**では、ロードマップの現場用語155語を間隔反復で復習します（覚えていた：1・3・7・14・30日後、もう一度：今日中。箱2に達した単語は英語→日本語のカードも追加）。**用語検索**では、その155語とシミュレーターの用語集を日本語・ローマ字（長音記号なしでも可）・英語で検索できます。
 - ヘッダーの**レッスン**で課題と形式を選び、寸法表・ヒントを読んで未完成の開始プログラムを編集します。**実行・採点**は毎回標準工具・新品素材から開始し、自由練習の内容を保持します。課題1では**3 · FACE MILL**の深さ0.5を**1**に変更し、工具を再展開して**合格**を確認。EIAでも面削りのパスをZ−1にして挑戦します。
