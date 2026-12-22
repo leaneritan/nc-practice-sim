@@ -300,3 +300,15 @@ button:disabled { opacity: .45; cursor: default; }
 .machine-app.has-run-bar { padding-bottom: 140px; }
 .run-bar .estop-key { background: #c4160b; color: #fff; border-color: #7d0d06; }
 .run-bar .estop-key[aria-pressed="true"] { outline: 3px solid #f3d23a; }
+
+/* Practice drawing in the drawing drill: black lines on white like a printed drawing. */
+.drawing-picture { background: #fff; }
+.drawing-picture svg { min-width: 760px; }
+.dwg-outline { fill: none; stroke: #111; stroke-width: 1.6; }
+.dwg-thin, .dwg-dim line { fill: none; stroke: #333; stroke-width: .8; }
+.dwg-centre { stroke: #333; stroke-width: .7; stroke-dasharray: 10 3 2 3; }
+.dwg-hidden line { stroke: #333; stroke-width: .9; stroke-dasharray: 5 3; }
+.dwg-arrowhead { fill: #333; }
+.dwg-dim text, .dwg-note text, .dwg-small, .dwg-title text { font: 14px system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; fill: #111; }
+.dwg-title rect, .dwg-title line { fill: none; stroke: #111; stroke-width: 1.2; }
+.dwg-symbol path, .dwg-symbol circle { fill: none; stroke: #111; stroke-width: 1.2; }

@@ -1,4 +1,4 @@
-import { toleranceTable } from './drills';
+import { generalTolerance, plateFinishes, plateMaterials, toleranceTable } from './drills';
 import type { CodeId, DrillId, Question } from './drills';
 
 /** Numbers in questions: real minus sign, no trailing zeros. */
@@ -15,7 +15,7 @@ export interface DrillText {
   picture?: (q: Question) => string;
 }
 /** Questions that show a caliper or micrometer picture instead of describing the scale in words. */
-export const hasPicture = (q: Question) => q.drill === 'measure' && (q.variant === 'caliper' || q.variant === 'micrometer');
+export const hasPicture = (q: Question) => q.drill === 'drawing' || (q.drill === 'measure' && (q.variant === 'caliper' || q.variant === 'micrometer'));
 type Choices = Record<'+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z' | 'deep' | 'shallow' | 'larger' | 'smaller' | 'max' | 'min' | 'pass' | 'fail'
   | 'diameter' | 'radius' | 'chamfer' | 'thread' | 'drill' | 'counterbore', string>;
 const cls = (q: Question) => (['f', 'm', 'c', 'v'] as const)[q.p.c!]!;
@@ -37,6 +37,9 @@ const codeJa: Record<CodeId, string> = {
   M06: '工具交換', M08: 'クーラントON', M09: 'クーラントOFF', M30: 'プログラム終了・頭出し',
 };
 
+
+const tol = (q: Question, size: number) => generalTolerance(size, q.p.cls ? 'm' : 'f')!;
+const clsName = (q: Question) => (q.p.cls ? 'm' : 'f');
 const tableDirEn = ['to the left', 'to the right', 'toward you', 'away from you'];
 const headDirEn = ['up', 'down', 'toward the back (away from you)', 'toward you'];
 const goalEn = ['move the tool up, away from the top of the part', 'move the tool down, toward the top of the part', 'move the tool to the right relative to the part', 'move the tool toward the back of the part'];
@@ -145,6 +148,39 @@ const en: Record<DrillId, DrillText> = {
     field: (_q, id) => ({ min: 'Smallest (mm)', max: 'Largest (mm)', plus: '± (mm)' } as Record<string, string>)[id] ?? id,
     explain: q => q.variant === 'notation' ? ['φ20 is a 20 mm diameter.', 'R5 is a 5 mm radius.', 'C0.5 is a 0.5 mm × 45° chamfer.', 'M6 is a metric thread, 6 mm, coarse pitch 1.0 unless written.', '6キリ (roku kiri) is a Ø6 drilled hole, through.', '11ザグリ深さ6.5 is a Ø11 counterbore, 6.5 mm deep.'][q.p.mark!]!
       : `Class ${cls(q)} at ${q.p.size} mm is ±${fmt(toleranceTable[cls(q)][[3, 6, 30, 120, 400, 1000, 2000, 4000].findIndex(l => q.p.size! <= l)]!)} mm` + (q.variant === 'judge' ? `, so ${fmt(q.p.measured!)} is ${q.correct === 'pass' ? 'inside: pass' : 'outside: fail'}.` : '.') + ' Confirm the class in the title block of each drawing.',
+  },
+  drawing: {
+    title: 'Reading a whole drawing', lesson: '1.13',
+    intro: 'A made-up practice plate in Japanese drawing style: title block, general tolerance, hole notes, a fit and one tight size. Read the drawing, then answer. A new plate every question.',
+    prompt: q => ({
+      material: 'What material is the part?',
+      finish: 'What does the surface treatment (表面処理 hyōmen shori) box ask for?',
+      length: `The ${q.p.L} mm length has no tolerance written. What are the smallest and largest acceptable sizes?`,
+      thickness: `The ${q.p.T} mm thickness has no tolerance written. What are the smallest and largest acceptable sizes?`,
+      pitch: `What are the smallest and largest acceptable distances between the two Ø8 holes?`,
+      fit: 'The two reamed holes say φ8H7. What are the smallest and largest acceptable hole diameters?',
+      counterbore: 'Read the note “4-6.6キリ 11ザグリ深さ6.5”. Drill diameter, counterbore diameter and counterbore depth?',
+      count: 'How many holes does the plate have in total, of every kind?',
+      spacing: 'How far apart are the counterbored holes centre to centre, in X and in Y?',
+      projection: 'Which projection does the title block symbol show?',
+    } as Record<string, string>)[q.variant]!,
+    field: (_q, id) => ({ min: 'Smallest (mm)', max: 'Largest (mm)', drill: 'Drill Ø (mm)', dia: 'Counterbore Ø (mm)', depth: 'Depth (mm)', holes: 'Holes', x: 'X pitch (mm)', y: 'Y pitch (mm)' } as Record<string, string>)[id] ?? id,
+    choice: (_q, id) => ({ A5052: 'A5052 (aluminium)', A6061: 'A6061 (aluminium)', S45C: 'S45C (carbon steel)', SUS304: 'SUS304 (stainless)',
+      clear: 'Clear anodizing (白アルマイト), done by an outside shop', black: 'Black anodizing (黒アルマイト), done by an outside shop', paint: 'Painting', none: 'Nothing, leave it as machined',
+      third: 'Third-angle projection (第三角法 daisan kakuhō)', first: 'First-angle projection (第一角法 daiichi kakuhō)' } as Record<string, string>)[id] ?? id,
+    explain: q => ({
+      material: `The title block says ${plateMaterials[q.p.material!]}. Check the material box before you order stock, and ask for the mill sheet (ミルシート) if the customer wants one.`,
+      finish: `${plateFinishes[q.p.finish!]} is ${q.p.finish ? 'black' : 'clear'} anodizing, an oxide film made by an outside shop (外注 gaichū). It grows the part slightly, so fits like H7 are usually agreed with the customer.`,
+      length: `General tolerance JIS B 0405-${clsName(q)}: ${q.p.L} mm is ±${fmt(tol(q, q.p.L!))}, so ${fmt(q.p.L! - tol(q, q.p.L!))} to ${fmt(q.p.L! + tol(q, q.p.L!))} mm.`,
+      thickness: `General tolerance JIS B 0405-${clsName(q)}: ${q.p.T} mm is in the "over 6 up to 30" range, ±${fmt(tol(q, q.p.T!))}, so ${fmt(q.p.T! - tol(q, q.p.T!))} to ${fmt(q.p.T! + tol(q, q.p.T!))} mm.`,
+      pitch: `A written tolerance beats the general one: ${q.p.P}±0.02 means ${fmt(q.p.P! - 0.02)} to ${fmt(q.p.P! + 0.02)} mm. Sizes like this are why the two holes are reamed in one setup.`,
+      fit: 'H7 for a hole over 6 up to 10 mm is +0.015 / 0, so 8.000 to 8.015 mm. The hole is drilled under size and finished with an 8 mm H7 reamer; check it with a pin gauge.',
+      counterbore: '4- means four holes. 6.6キリ is a Ø6.6 drilled hole (through), and 11ザグリ深さ6.5 is a Ø11 counterbore 6.5 mm deep: the standard hole for an M6 socket head screw.',
+      count: `4 counterbored holes + 2 reamed holes + ${q.p.k} M5 tapped holes = ${6 + q.p.k!}. Count every note's "n-" before you quote or program.`,
+      spacing: `The holes are 10 mm in from each edge: X ${q.p.L} − 20 = ${q.p.L! - 20} mm, Y ${q.p.W} − 20 = ${q.p.W! - 20} mm.`,
+      projection: 'JIS drawings use third-angle projection (JIS B 0001): the top view sits above the front view. In the symbol the cone narrows toward the circles.',
+    } as Record<string, string>)[q.variant]!,
+    picture: q => `Drawing of a practice plate ${q.p.L} × ${q.p.W} × ${q.p.T} mm. Notes: 4-6.6キリ 11ザグリ深さ6.5 at the corners, 10 mm from each edge; 2-φ8H7 reamed through on the centre line, ${q.p.P}±0.02 apart; ${q.p.k}-M5 through. Title block: material ${plateMaterials[q.p.material!]}, surface treatment ${plateFinishes[q.p.finish!]}, general tolerance JIS B 0405-${clsName(q)}, unit mm, third-angle symbol. Unspecified corners C0.5.`,
   },
 };
 
@@ -255,6 +291,39 @@ const ja: Record<DrillId, DrillText> = {
     field: (_q, id) => ({ min: '最小（mm）', max: '最大（mm）', plus: '±（mm）' } as Record<string, string>)[id] ?? id,
     explain: q => q.variant === 'notation' ? ['φ20は直径20 mmです。', 'R5は半径5 mmです。', 'C0.5は0.5 mm×45°の面取りです。', 'M6はメートルねじ6 mm、書いていなければ並目ピッチ1.0です。', '6キリ（roku kiri）はØ6のドリル穴、貫通です。', '11ザグリ深さ6.5はØ11、深さ6.5 mmの座ぐりです。'][q.p.mark!]!
       : `${cls(q)}級の${q.p.size} mmは±${fmt(toleranceTable[cls(q)][[3, 6, 30, 120, 400, 1000, 2000, 4000].findIndex(l => q.p.size! <= l)]!)} mm` + (q.variant === 'judge' ? `なので、${fmt(q.p.measured!)}は${q.correct === 'pass' ? '範囲内：合格' : '範囲外：不合格'}です。` : 'です。') + '図面ごとに表題欄の等級を確認します。',
+  },
+  drawing: {
+    title: '図面（zumen）全体を読む', lesson: '1.13',
+    intro: '練習用に作った架空のプレートの図面です（会社の図面ではありません）。表題欄、普通公差、穴の指示、はめあい、厳しい寸法を読みます。問題ごとに新しいプレートが出ます。',
+    prompt: q => ({
+      material: '部品の材質は何ですか。',
+      finish: '表面処理（hyōmen shori）の欄は何を指示していますか。',
+      length: `長さ${q.p.L} mmには公差が書いてありません。許される最小と最大は？`,
+      thickness: `厚さ${q.p.T} mmには公差が書いてありません。許される最小と最大は？`,
+      pitch: '2つのφ8の穴の間の距離は、最小と最大でいくつまで許されますか。',
+      fit: 'リーマ穴にφ8H7とあります。穴径の最小と最大は？',
+      counterbore: '「4-6.6キリ 11ザグリ深さ6.5」を読みます。ドリル径、座ぐり（zaguri）径、座ぐり深さは？',
+      count: 'このプレートの穴は、種類を問わず全部で何個ですか。',
+      spacing: '座ぐり穴の中心間距離は、XとYでいくつですか。',
+      projection: '表題欄の記号はどの投影法ですか。',
+    } as Record<string, string>)[q.variant]!,
+    field: (_q, id) => ({ min: '最小（mm）', max: '最大（mm）', drill: 'ドリル径（mm）', dia: '座ぐり径（mm）', depth: '深さ（mm）', holes: '穴の数', x: 'Xピッチ（mm）', y: 'Yピッチ（mm）' } as Record<string, string>)[id] ?? id,
+    choice: (_q, id) => ({ A5052: 'A5052（アルミ）', A6061: 'A6061（アルミ）', S45C: 'S45C（炭素鋼）', SUS304: 'SUS304（ステンレス）',
+      clear: '白アルマイト（shiro arumaito）。外注で処理', black: '黒アルマイト（kuro arumaito）。外注で処理', paint: '塗装', none: '何もしない（削ったまま）',
+      third: '第三角法（daisan kakuhō）', first: '第一角法（daiichi kakuhō）' } as Record<string, string>)[id] ?? id,
+    explain: q => ({
+      material: `表題欄の材質は${plateMaterials[q.p.material!]}です。材料を手配する前に材質欄を確認し、客先が必要ならミルシート（mirushīto）も頼みます。`,
+      finish: `${plateFinishes[q.p.finish!]}は外注（gaichū）で付ける酸化皮膜です。部品がわずかに太るので、H7のようなはめあいは客先と相談して決めることが多いです。`,
+      length: `普通公差JIS B 0405-${clsName(q)}：${q.p.L} mmは±${fmt(tol(q, q.p.L!))}なので、${fmt(q.p.L! - tol(q, q.p.L!))}〜${fmt(q.p.L! + tol(q, q.p.L!))} mmです。`,
+      thickness: `普通公差JIS B 0405-${clsName(q)}：${q.p.T} mmは「6を超え30以下」で±${fmt(tol(q, q.p.T!))}なので、${fmt(q.p.T! - tol(q, q.p.T!))}〜${fmt(q.p.T! + tol(q, q.p.T!))} mmです。`,
+      pitch: `書いてある公差が普通公差より優先です。${q.p.P}±0.02は${fmt(q.p.P! - 0.02)}〜${fmt(q.p.P! + 0.02)} mm。このため2つの穴は同じ段取りでリーマ加工します。`,
+      fit: '6を超え10以下の穴のH7は+0.015／0なので、8.000〜8.015 mm。下穴をあけてから8 mmのH7リーマで仕上げ、ピンゲージで確認します。',
+      counterbore: '「4-」は4個。6.6キリはφ6.6のドリル穴（貫通）、11ザグリ深さ6.5はφ11・深さ6.5 mmの座ぐりで、M6の六角穴付きボルト用の標準的な穴です。',
+      count: `座ぐり穴4＋リーマ穴2＋M5のタップ穴${q.p.k}＝${6 + q.p.k!}個。見積もりやプログラムの前に、指示の「n-」を全部数えます。`,
+      spacing: `穴は各辺から10 mm内側です。X ${q.p.L}−20＝${q.p.L! - 20} mm、Y ${q.p.W}−20＝${q.p.W! - 20} mm。`,
+      projection: 'JISの図面は第三角法（JIS B 0001）です。平面図が正面図の上に来ます。記号では、円すい台が円の方へ細くなっています。',
+    } as Record<string, string>)[q.variant]!,
+    picture: q => `練習プレートの図面 ${q.p.L}×${q.p.W}×${q.p.T} mm。指示：四隅に4-6.6キリ 11ザグリ深さ6.5（各辺から10 mm）、中心線上に2-φ8H7リーマ貫通（間隔${q.p.P}±0.02）、${q.p.k}-M5貫通。表題欄：材質${plateMaterials[q.p.material!]}、表面処理${plateFinishes[q.p.finish!]}、普通公差JIS B 0405-${clsName(q)}、単位mm、第三角法の記号。指示なき角部はC0.5。`,
   },
 };
 

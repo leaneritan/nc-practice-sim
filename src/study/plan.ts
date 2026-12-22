@@ -38,7 +38,7 @@ export const practice: Record<StageOneId, Practice[]> = {
   '1.10': [{ kind: 'drill', drill: 'thermal' }],
   '1.11': [{ kind: 'drill', drill: 'speeds' }, { kind: 'lesson', lesson: 'drill' }, { kind: 'cards', group: 'cutting' }],
   '1.12': [{ kind: 'drill', drill: 'codes' }, { kind: 'lesson', lesson: 'drill' }, { kind: 'guide', chapter: 'gcode' }],
-  '1.13': [{ kind: 'drill', drill: 'tolerance' }, { kind: 'lesson', lesson: 'counterbore' }, { kind: 'cards', group: 'drawings' }],
+  '1.13': [{ kind: 'drill', drill: 'tolerance' }, { kind: 'drill', drill: 'drawing' }, { kind: 'lesson', lesson: 'counterbore' }, { kind: 'cards', group: 'drawings' }],
   '1.14': [{ kind: 'cards', group: 'safety' }],
 };
 
@@ -51,7 +51,7 @@ export const weeks: { id: WeekId; start: string; lessons: StageOneId[]; practice
   { id: 'w3', start: '2026-12-28', lessons: ['1.7', '1.8'], practice: [{ kind: 'drill', drill: 'absinc' }, { kind: 'drill', drill: 'measure' }] },
   { id: 'w4', start: '2027-01-04', lessons: ['1.9', '1.10'], practice: [{ kind: 'drill', drill: 'measure' }, { kind: 'drill', drill: 'thermal' }] },
   { id: 'w5', start: '2027-01-11', lessons: ['1.11', '1.12'], practice: [{ kind: 'drill', drill: 'speeds' }, { kind: 'drill', drill: 'codes' }, { kind: 'lesson', lesson: 'drill' }] },
-  { id: 'w6', start: '2027-01-18', lessons: ['1.13', '1.14'], practice: [{ kind: 'drill', drill: 'tolerance' }] },
+  { id: 'w6', start: '2027-01-18', lessons: ['1.13', '1.14'], practice: [{ kind: 'drill', drill: 'tolerance' }, { kind: 'drill', drill: 'drawing' }] },
   { id: 'w7', start: '2027-01-25', lessons: [], practice: [{ kind: 'screen', screen: 'PROGRAM', mode: 'MEMORY' }, { kind: 'guide', chapter: 'checking' }] },
   { id: 'w8', start: '2027-02-01', lessons: [], practice: [{ kind: 'lesson', lesson: 'drill' }, { kind: 'guide', chapter: 'mazatrol' }, { kind: 'cards', group: 'mazatrol' }] },
   { id: 'w9', start: '2027-02-08', lessons: [], practice: [{ kind: 'lesson', lesson: 'contour' }, { kind: 'lesson', lesson: 'pocket' }, { kind: 'lesson', lesson: 'combined' }] },

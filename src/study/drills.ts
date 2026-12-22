@@ -7,7 +7,7 @@
  * Real controls agree on the ideas; the sign of offset entries can differ between controls,
  * so the shop's own sheet always wins.
  */
-export const drillIds = ['axes', 'zeros', 'offsets', 'absinc', 'measure', 'thermal', 'speeds', 'codes', 'tolerance'] as const;
+export const drillIds = ['axes', 'zeros', 'offsets', 'absinc', 'measure', 'thermal', 'speeds', 'codes', 'tolerance', 'drawing'] as const;
 export type DrillId = typeof drillIds[number];
 
 /** A number to type, checked within a tolerance. */
@@ -243,7 +243,54 @@ function tolerance(seed: number): Question {
   return q('tolerance', variant, seed, { size, c, measured }, [], ['pass', 'fail'], Math.abs(measured - size) <= plus + 1e-9 ? 'pass' : 'fail');
 }
 
-const generators: Record<DrillId, (seed: number) => Question> = { axes, zeros, offsets, absinc, measure, thermal, speeds, codes, tolerance };
+/**
+ * 1.13 Reading a whole drawing: a made-up practice plate (never a company drawing), drawn from the seed.
+ * The plate is L × W × T with four counterbored holes for M6 socket head screws at the corners (6.6 drill,
+ * Ø11 counterbore 6.5 deep, as in the JIS B 1176 reference table), two Ø8 H7 reamed holes at pitch P ± 0.02 on
+ * the centre line, and k M5 tapped holes. Sizes with no tolerance use the general tolerance in the title block.
+ */
+export interface PracticePlate { L: number; W: number; T: number; P: number; k: 2 | 4; material: 0 | 1; finish: 0 | 1; cls: 'f' | 'm' }
+export const plateMaterials = ['A5052', 'A6061'] as const;
+/** Clear (白, shiro) and black (黒, kuro) anodizing: both are アルマイト (arumaito), done outside (外注 gaichū). */
+export const plateFinishes = ['白アルマイト', '黒アルマイト'] as const;
+/** H7 for Ø8 (over 6 up to 10 mm): +0.015 / 0 (ISO 286 / JIS B 0401). */
+export const H7_8 = { upper: 0.015, lower: 0 } as const;
+export function practicePlate(question: Question): PracticePlate {
+  const p = question.p;
+  return { L: p.L!, W: p.W!, T: p.T!, P: p.P!, k: p.k === 4 ? 4 : 2, material: p.material ? 1 : 0, finish: p.finish ? 1 : 0, cls: p.cls ? 'm' : 'f' };
+}
+/** Hole centres in work coordinates (origin at the lower-left corner of the top view). */
+export function plateHoles(plate: PracticePlate) {
+  const { L, W, P, k } = plate, e = 10;
+  return {
+    counterbores: [[e, e], [L - e, e], [L - e, W - e], [e, W - e]] as [number, number][],
+    reamed: [[L / 2 - P / 2, W / 2], [L / 2 + P / 2, W / 2]] as [number, number][],
+    taps: (k === 4 ? [[L / 2 - 10, W / 2 - 15], [L / 2 + 10, W / 2 - 15], [L / 2 - 10, W / 2 + 15], [L / 2 + 10, W / 2 + 15]] : [[L / 2, W / 2 - 15], [L / 2, W / 2 + 15]]) as [number, number][],
+    edge: e,
+  };
+}
+function drawing(seed: number): Question {
+  const r = random(seed);
+  const L = pick(r, [80, 100, 120]), W = pick(r, [50, 60]), T = pick(r, [10, 12, 15]), P = pick(r, [40, 50].filter(v => v <= L - 30));
+  const k = pick(r, [2, 4] as const), material = int(r, 0, 1), finish = int(r, 0, 1), cls = r() < 0.75 ? 1 : 0;
+  const p = { L, W, T, P, k, material, finish, cls };
+  const general = (size: number) => generalTolerance(size, cls ? 'm' : 'f')!;
+  const variant = pick(r, ['material', 'finish', 'length', 'thickness', 'pitch', 'fit', 'counterbore', 'count', 'spacing', 'projection'] as const);
+  switch (variant) {
+    case 'material': return q('drawing', variant, seed, p, [], ['A5052', 'A6061', 'S45C', 'SUS304'], plateMaterials[material]!);
+    case 'finish': return q('drawing', variant, seed, p, [], ['clear', 'black', 'paint', 'none'], finish ? 'black' : 'clear');
+    case 'length': return q('drawing', variant, seed, p, [mm('min', L - general(L)), mm('max', L + general(L))]);
+    case 'thickness': return q('drawing', variant, seed, p, [mm('min', T - general(T)), mm('max', T + general(T))]);
+    case 'pitch': return q('drawing', variant, seed, p, [mm('min', P - 0.02), mm('max', P + 0.02)]);
+    case 'fit': return q('drawing', variant, seed, p, [mm('min', 8 + H7_8.lower), mm('max', 8 + H7_8.upper)]);
+    case 'counterbore': return q('drawing', variant, seed, p, [mm('drill', 6.6), mm('dia', 11), mm('depth', 6.5)]);
+    case 'count': return q('drawing', variant, seed, p, [{ id: 'holes', answer: 6 + k, tolerance: 0, unit: 'none' }]);
+    case 'spacing': return q('drawing', variant, seed, p, [mm('x', L - 20), mm('y', W - 20)]);
+    default: return q('drawing', 'projection', seed, p, [], ['third', 'first'], 'third');
+  }
+}
+
+const generators: Record<DrillId, (seed: number) => Question> = { axes, zeros, offsets, absinc, measure, thermal, speeds, codes, tolerance, drawing };
 export function makeQuestion(drill: DrillId, seed: number): Question { return generators[drill](seed); }
 /** A round of questions with different variants where possible. */
 export function makeRound(drill: DrillId, seed: number, size = 5): Question[] {

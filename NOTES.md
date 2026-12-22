@@ -11,6 +11,34 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Drawing-reading drill with a made-up practice plate (PR 9 of the study series)
+
+**What:** a tenth drill, **図面全体を読む / Reading a whole drawing** (roadmap 1.13, week 6). Each question draws a new
+made-up plate (never a company drawing) in Japanese drawing style and asks one thing about it: material, surface
+treatment (白/黒アルマイト), general-tolerance limits of the length or thickness, the ±0.02 hole pitch, φ8H7 limits
+(8.000–8.015), the note 4-6.6キリ 11ザグリ深さ6.5 (drill, counterbore Ø, depth), total hole count, hole spacing, and the
+projection symbol. The drawing text stays Japanese in both languages; the questions follow the language switch.
+
+**Facts and sources:** H7 over 6 up to 10 mm = +0.015/0 (ISO 286, OSG fit table). M6 socket head screw hole 6.6,
+counterbore Ø11, depth 6.5 (JIS B 1176 reference table in the MISUMI catalogue, deeper of the two depths). General
+tolerances from the existing JIS B 0405 table. Third-angle symbol: the truncated cone narrows toward the circles
+(worked out from the projection rule; no text source found that states it in words).
+
+**Code:** `drawing` generator, `practicePlate`, `plateHoles`, `H7_8` in `src/study/drills.ts`; `src/study/DrawingPicture.tsx`
+(SVG: top view, front view with hidden lines, title block, symbol); texts and screen-reader description in
+`drillMessages.ts`; `.dwg-*` styles; `plan.ts` links it from 1.13 and week 6. Tests: `src/study/drawing.test.ts`.
+
+**How to check by hand:** 学習ハブ → ドリル → 図面全体を読む → 始める.
+
+## 2026-12-23 · Running pure tests without packages
+
+Packages are not installed in the Claude session that built PRs 7–9 (it waits for Neritan's yes). To still run the
+pure-module tests, it compiled them with a global `tsc` and ran them with a small stand-in for `vitest` and `zustand`
+(kept outside the repository). That found two real test bugs, now fixed: `plan.test.ts` compared the whole restored study
+state (later PRs added fields) and `drills.test.ts` read code-drill choices from the shared choice table. All pure tests
+pass this way except 7 old ones that need `toContainEqual` and similar features the stand-in lacks (same count on
+`main`). UI tests (`*.test.tsx`) still need the real packages: run `npm ci && npm test` before merging.
+
 ## 2026-12-23 · Phone run bar (PR 8 of the study series)
 
 **What:** at 650 px wide or less (where the control panel drops far below the machine screen), a bar stays fixed at the
