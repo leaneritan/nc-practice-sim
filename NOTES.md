@@ -24,6 +24,10 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
   against the Miki Pulley JIS table), range, ± value, pass/fail of a measured size, and drawing marks φ, R, C, M,
   キリ (kiri), ザグリ深さ (zaguri fukasa).
 Choices whose text depends on the question (codes) use the optional `choice` function in `drillMessages.ts`.
+**Source check (Dec 23):** caliper max/min matches Mitutoyo's Quick Guide (E11003) word for word; spindle-speed questions
+now stay at or below 20 000 min⁻¹; the speeds intro quotes one real OSG catalogue example (Ø10 carbide 3-flute end mill in
+A5052: vc 200 m/min, fz 0.08 mm → about 6370 min⁻¹, 1530 mm/min). The simulator's own aluminium defaults (end mill
+220 m/min, tap 15 m/min) sit inside OSG's ranges (tap A-SFT-AL 5–50 m/min).
 
 **How to check by hand:** 学習ハブ → ドリル → 普通公差と図面の記号 → answer 5. Try "JIS B 0405-m, 30 mm": ±0.2 (30 belongs
 to "over 6 up to 30").

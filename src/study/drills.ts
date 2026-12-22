@@ -166,7 +166,8 @@ function speeds(seed: number): Question {
   const variant = pick(r, ['rpm', 'vc', 'feed', 'mazatrol', 'tap'] as const);
   const within = (v: number, share = 0.02) => Math.max(1, Math.abs(v) * share);
   if (variant === 'rpm') {
-    const d = pick(r, [3, 4, 5, 6, 8, 10, 12, 16, 20]), vc = pick(r, [80, 100, 150, 200, 250, 300]);
+    // Keep the answer at or below 20 000 min⁻¹, a real spindle's range (a Ø3 tool never gets 300 m/min here).
+    const d = pick(r, [3, 4, 5, 6, 8, 10, 12, 16, 20]), vc = pick(r, [80, 100, 150, 200, 250, 300].filter(v => v * 1000 / (Math.PI * d) <= 20000));
     const n = vc * 1000 / (Math.PI * d);
     return q('speeds', variant, seed, { d, vc }, [{ id: 'n', answer: Math.round(n), tolerance: within(n), unit: 'rpm' }]);
   }
