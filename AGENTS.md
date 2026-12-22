@@ -89,6 +89,11 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
   1 Face the top 1 mm · 2 Drill 4 holes · 3 Tap M8 ×4 · 4 Pocket 40×20 depth 5 ·
   5 Outside contour (LINE OUT) · 6 Counterbored hole grid like a chip rack ·
   7 A small real-looking part combining all of the above.
+- Study hub (学習ハブ, `src/study/`): ties the site to the learner's CNC learning roadmap (Stage 1 lessons 1.1–1.14,
+  11-week calendar from 14 Dec 2026, job start 1 Mar 2027). Today page: days left, this week's lessons, next lesson,
+  tick boxes and buttons that open the place where each lesson is practised. Lessons are taught in the chat with Claude;
+  the site is for practice. Saved in localStorage key `nc-practice-study-v1`. Only lesson numbers, short titles and
+  practice links are copied from the roadmap; never company material.
 - 段取り (Setup) checklist before CYCLE START: work origin set? tools in TOOL DATA? stock size? coolant?
 - Glossary page listing all <Term>s with search, linked from every tooltip.
 - Visible note on start screen (in both languages): "練習用シミュレーター — 実機の操作は必ず会社の指導に従うこと /
@@ -108,6 +113,7 @@ Phases 1–6B are done (built with Codex up to Nov 2026). Dec 2026: Claude's rev
 5. Mazatrol unit editor (COMMON, WPC, DRILLING, TAPPING, RGH CBOR, FACE MILL, POCKET, LINE OUT, END),
    automatic tool sequence, SHAPE CHECK, expansion to toolpath. ✓
 6. Lessons 1–7 with automatic checks and progress page. ✓
+6C. Study hub with the roadmap Today page (Dec 2026, Claude).
 7. (Later) NC lathe / multi-tasking mode (Mazak QUICK TURN / INTEGREX style). Waits on which machine
    the user starts on at the new job.
 

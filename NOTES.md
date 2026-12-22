@@ -8,7 +8,28 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Phases 1–6B were built with Codex (last change 22 Nov 2026). From Dec 2026 Claude builds the project.
 - Live site: nc-practice-sim.vercel.app (deploys from `main`). Each pull request gets a Vercel preview.
 - Target machine for practice: the Mazak FJV-250 style vertical machining centre (Mazatrol + EIA/ISO G-code).
-- Tests: 529 Vitest tests. Run `npm test` and `npm run build` before every pull request.
+- Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
+- Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
+
+## 2026-12-23 · Study hub: Today page (PR 1 of the study series)
+
+**What:** a new **学習ハブ / Study hub** button in the header opens `src/study/StudyScreen.tsx`. It shows today's local
+date and the days left until 1 March 2027, the roadmap week that contains today (11 weeks from 14 Dec 2026), the next
+Stage 1 lesson that is not ticked, and all 14 Stage 1 lessons (1.1–1.14) with a tick box. Each lesson has buttons that open
+the place on this site where it is practised: a machine screen (optionally switching to JOG, EDIT or MEMORY), one of the 7
+lessons, or a guide chapter. `LessonsScreen` gained a `start` prop so the hub can open a chosen lesson.
+
+**Why:** the learner studies from the Claude Doc "CNC learning roadmap for Neritan" (lessons in the chat, practice on this
+site). The site had no link between the roadmap and the simulator, so there was no clear "what do I do today".
+
+**Data:** ticks are saved in localStorage key `nc-practice-study-v1` (version 1) as `{ done: { "1.4": "2026-12-25" } }`.
+`restoreStudy` drops unknown ids and bad dates. Calendar and links live in `src/study/plan.ts`; text in
+`src/study/messages.ts` (ja/en). Dates use the browser's local calendar day.
+
+**How to check by hand:** header → 学習ハブ. Tick 1.1: the count says 1 of 14, and the tick survives a reload. On 1.4 press
+"POSITION in JOG": the hub closes, POSITION is selected and JOG is pressed. On 1.11 press the lesson button: lesson 2 opens.
+
+**Not done:** later PRs in this series add word cards, drills and a backup file. The calendar is a guide; nothing is locked.
 
 ## 2026-12-12 · Review fixes (8 changes)
 

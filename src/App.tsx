@@ -21,6 +21,8 @@ import { ToolDataScreen, WorkOffsetScreen } from './components/SetupScreens';
 import { ControlPanel } from './components/ControlPanel';
 import type { JogInput } from './components/ControlPanel';
 import PracticePreview from './PracticePreview';
+import type { Practice } from './study/plan';
+import type { LessonId } from './lessons/types';
 import { parseProgram } from './nc';
 import type { InterpreterOptions, Vec3 } from './nc';
 import { activeWorkShift, machineToWork } from './nc/coordinates';
@@ -29,6 +31,7 @@ import { createMachine, cycleStart, distanceRemaining, feedHold, locked, manualM
 
 const LessonsScreen = lazy(() => import('./lessons/LessonsScreen'));
 const Guide = lazy(() => import('./guide/Guide'));
+const StudyScreen = lazy(() => import('./study/StudyScreen'));
 type Screen = MachineScreen;
 const axes = ['x', 'y', 'z'] as const;
 export default function App() {
@@ -48,6 +51,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('PROGRAM');
   const [guideChapter, setGuideChapter] = useState<GuideChapter | null>(null);
   const [lessonView, setLessonView] = useState<'lessons' | 'progress' | null>(null);
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [lessonStart, setLessonStart] = useState<LessonId>('face');
   const lessonReturnFocus = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const [mdi, setMdi] = useState('');
@@ -76,7 +81,20 @@ export default function App() {
   function invalidate() { setMachine(current => resetMachine(current)); }
   function openLessons(view: 'lessons' | 'progress') {
     if (!lessonView && document.activeElement instanceof HTMLElement) lessonReturnFocus.current = document.activeElement;
-    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setLessonView(view);
+    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setStudyOpen(false); setLessonView(view);
+  }
+  function openStudy() {
+    if (!studyOpen && !lessonView && document.activeElement instanceof HTMLElement) lessonReturnFocus.current = document.activeElement;
+    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setLessonView(null); setStudyOpen(true);
+  }
+  /** Leave the study hub and open the place where a roadmap lesson is practised. */
+  function openPractice(item: Practice) {
+    setStudyOpen(false);
+    if (item.kind === 'lesson') { setLessonStart(item.lesson); openLessons('lessons'); return; }
+    if (item.kind === 'guide') { openGuide(item.chapter); return; }
+    setScreen(item.screen);
+    const mode = item.mode;
+    if (mode) setMachine(current => locked(current) ? current : setMode(current, mode));
   }
   function openGuide(chapter: GuideChapter) {
     if (!guideChapter && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
@@ -104,7 +122,7 @@ export default function App() {
     };
     const stop = () => setJogInput(null);
     const down = (event: KeyboardEvent) => {
-      if (guideChapter || lessonView) return;
+      if (guideChapter || lessonView || studyOpen) return;
       if (event.target instanceof HTMLElement && (event.target.matches('input, textarea, select, button') || event.target.isContentEditable)) return;
       if (!['JOG', 'RAPID', 'HANDLE'].includes(machine.mode) || busy || !map[event.key]) return;
       event.preventDefault(); if (event.repeat) return;
@@ -115,7 +133,7 @@ export default function App() {
     window.addEventListener('keydown', down); window.addEventListener('keyup', stop); window.addEventListener('blur', stop);
     document.addEventListener('visibilitychange', stop);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', stop); window.removeEventListener('blur', stop); document.removeEventListener('visibilitychange', stop); };
-  }, [machine.mode, busy, handle, options, guideChapter, lessonView]);
+  }, [machine.mode, busy, handle, options, guideChapter, lessonView, studyOpen]);
 
   const activeTools = activeOptions.safety?.tools ?? store.tools;
   const stockOrigin = activeOptions.safety?.stockOrigin ?? store.workOffsets[54];
@@ -133,7 +151,7 @@ export default function App() {
   }
   return <main className="machine-app">
     <header className="app-header"><div><p className="eyebrow">{t.subtitle}</p><h1>{t.title}</h1></div>
-      <div className="header-actions"><button onClick={() => openLessons('lessons')}>{t.lessons.title}</button><button onClick={() => openLessons('progress')}>{t.lessons.progress}</button><button className="secondary" onClick={() => openGuide('start')}>{t.guide.title}</button>
+      <div className="header-actions"><button onClick={openStudy}>{t.study.open}</button><button onClick={() => openLessons('lessons')}>{t.lessons.title}</button><button onClick={() => openLessons('progress')}>{t.lessons.progress}</button><button className="secondary" onClick={() => openGuide('start')}>{t.guide.title}</button>
       <div role="group" aria-label={t.language} className="language-switch">
         <button lang="ja" aria-pressed={language === 'ja'} onClick={() => store.setLanguage('ja')}>{t.japanese}</button>
         <button lang="en" aria-pressed={language === 'en'} onClick={() => store.setLanguage('en')}>{t.english}</button>
@@ -142,8 +160,9 @@ export default function App() {
     </header>
     <p className="disclaimer">{t.disclaimer}</p><p className="hint">{t.sim.defaults}</p>
     {guideChapter && <Suspense fallback={<p role="status">{t.guide.loading}</p>}><Guide chapter={guideChapter} onChapter={setGuideChapter} onClose={() => setGuideChapter(null)} backLabel={lessonView ? t.lessons.backToLessons : undefined} /></Suspense>}
-    {lessonView && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.lessons.title}…</p>}><LessonsScreen view={lessonView} onView={setLessonView} onGuide={openGuide} onClose={() => { setLessonView(null); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
-    <div hidden={guideChapter !== null || lessonView !== null}>
+    {lessonView && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.lessons.title}…</p>}><LessonsScreen start={lessonStart} view={lessonView} onView={setLessonView} onGuide={openGuide} onClose={() => { setLessonView(null); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
+    {studyOpen && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.study.title}…</p>}><StudyScreen onPractice={openPractice} onClose={() => { setStudyOpen(false); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
+    <div hidden={guideChapter !== null || lessonView !== null || studyOpen}>
     <div className="machine-console">
       <div className="display-unit">
         <div className="machine-status" role="status" aria-label={t.panel.statusLabel}>

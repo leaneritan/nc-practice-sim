@@ -218,3 +218,19 @@ button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 800px) { .lesson-layout { grid-template-columns: 1fr; } .lesson-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .guide-layout { grid-template-columns: 1fr; gap: 20px; } .guide-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: .85rem; } }
 @media (max-width: 600px) { .header-actions { justify-content: flex-start; } .guide-heading h2 { width: 100%; } .guide-article ol { padding-left: 24px; } }
+/* Study hub: roadmap lessons, today's plan, and later cards and drills. */
+.study-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 18px 0 26px; }
+.study-card { border: 1px solid #cfdbca; border-radius: 8px; background: #f5f8f0; padding: 16px 18px; min-width: 0; }
+.study-card h3 { margin: 0 0 10px; font-size: .95rem; }
+.study-card ul { padding-left: 20px; margin: 0 0 12px; }
+.study-card progress { width: 100%; accent-color: #2f6b4f; }
+.study-big { font-size: 1.4rem; font-weight: 700; color: #234f3e; margin-bottom: 8px; }
+.study-lessons { list-style: none; padding: 0; display: grid; gap: 10px; }
+.study-lesson { border: 1px solid #d6dfd3; border-radius: 8px; padding: 12px 14px; background: #fffefa; }
+.study-lesson.done { background: #eef5e8; border-color: #9fbd92; }
+.study-lesson p { margin: 6px 0 4px; font-size: .88rem; }
+.study-lesson .lesson-actions { margin: 8px 0 0; }
+.study-lesson .lesson-actions button { padding: 6px 12px; font-size: .8rem; }
+.study-tick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.study-tick input { width: 20px; height: 20px; margin-top: 3px; accent-color: #2f6b4f; flex-shrink: 0; }
+@media (max-width: 600px) { .study-card { padding: 14px; } .study-big { font-size: 1.2rem; } }

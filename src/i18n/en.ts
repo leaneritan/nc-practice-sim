@@ -1,3 +1,4 @@
+import { studyEn } from '../study/messages';
 import { lessonEn } from '../lessons/messages';
 import type { AlarmCode } from '../nc';
 
@@ -91,6 +92,7 @@ M30
 
 export const en = {
   lessons: lessonEn,
+  study: studyEn,
   guide: {
     title: 'How to use', help: 'Help', symbol: '?', back: 'Back to simulator', contents: 'Guide chapters',
     loading: 'Opening guide…', table: 'Reference table',

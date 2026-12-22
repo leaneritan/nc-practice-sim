@@ -23,12 +23,14 @@ import { ProgressView } from './ProgressView';
 
 export type LessonView = 'lessons' | 'progress';
 const tools = defaultTools();
-export default function LessonsScreen({ view, onView, onClose, onGuide }: {
+export default function LessonsScreen({ view, onView, onClose, onGuide, start = 'face' }: {
   view: LessonView; onView: (view: LessonView) => void; onClose: () => void; onGuide: (chapter: GuideChapter) => void;
+  /** Lesson shown first, for example when the study hub opens a lesson. */
+  start?: LessonId;
 }) {
   const { t } = useI18n(), l = t.lessons;
   const store = useLessons();
-  const [id, setId] = useState<LessonId>('face'), [track, setTrack] = useState<Track>('mazatrol');
+  const [id, setId] = useState<LessonId>(start), [track, setTrack] = useState<Track>('mazatrol');
   const [strict, setStrict] = useState(true), [checking, setChecking] = useState(false);
   const [attempt, setAttempt] = useState<{ key: string; draft: LessonDraft; strict: boolean; run: LessonRun } | null>(null);
   const [issueIndex, setIssueIndex] = useState(0);
