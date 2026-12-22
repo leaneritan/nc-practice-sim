@@ -17,6 +17,7 @@ npm run build           # Strict type check + production build
 npm run preview         # Serve the production build
 ```
 
+- In **TOOL DATA**, **Real − stored (practice)** makes a tool really longer or shorter than its stored LENGTH. The control still uses LENGTH for G43 H, so you can watch a setup mistake cut too deep or too shallow. Reset to default setup clears it.
 - On a phone (650 px wide or less), a **run bar** stays at the bottom of the screen with the work position and CYCLE START, FEED HOLD, RESET and EMERGENCY STOP, so you can run a program and watch it without scrolling down to the control panel. It uses the same rules and the same pre-start checklist as the panel.
 - Open **Study hub** in the header for the CNC learning roadmap: today's date and days left until 1 March, this week's roadmap lessons, the next lesson to study, and all 14 Stage 1 lessons with a tick box and buttons that open the screen, mode, lesson or guide chapter where each one is practised. Lessons themselves are taught in the chat with Claude.
 - A new **MEMORY** run first opens the **Before CYCLE START** checklist: work zero in use, the program's tools from TOOL DATA, warnings for a G43 H that does not match the spindle tool, missing G43 or missing decimal points, buttons for SINGLE BLOCK and 25% rapid, and two hand checks to tick. It can be switched off in the dialog.
@@ -73,6 +74,7 @@ npm run build           # 型チェック・本番用ビルド
 npm run preview         # 本番用ビルドの確認
 ```
 
+- **TOOL DATA**の**実長との差（練習用）**で、工具を登録した工具長より実際に長く・短くできます。制御装置はG43 Hに登録値を使うので、段取りミスで深く・浅く削れる様子を確かめられます。「初期段取りに戻す」で消えます。
 - スマートフォン（幅650 px以下）では、画面の下に**運転キーのバー**が残り、ワーク位置とCYCLE START・FEED HOLD・RESET・非常停止（hijō teishi）を押せます。操作盤までスクロールしなくても、運転しながら位置を見られます。操作盤と同じ条件と、同じ運転前チェックリストを使います。
 - ヘッダーの**学習ハブ**では学習ロードマップを確認できます。今日の日付と3月1日までの日数、今週のレッスン、次に学ぶレッスン、ステージ1の全14レッスン（チェック欄と、練習する画面・モード・レッスン・ガイド章を開くボタン付き）を表示します。レッスン自体はClaudeとのチャットで学びます。
 - 新しい**MEMORY**運転では、まず「**CYCLE STARTの前に**」チェックリストが開きます。使うワーク原点、TOOL DATAの工具、主軸の工具と合わないG43 H・G43なし・小数点なしの警告、SINGLE BLOCKと早送り25%のボタン、2つの確認欄があります。ダイアログで表示をオフにできます。

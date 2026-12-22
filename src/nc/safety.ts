@@ -1,5 +1,5 @@
 import type { Alarm, MotionSegment, Vec3 } from './types';
-import { createStock, cutAt, cutLevelArc, pathLength, physicalTip, pointAt, recordDrilling, stockBox, visitFootprint, viseBoxes } from './stock';
+import { createStock, cutAt, cutLevelArc, pathLength, physicalTip, pointAt, realLength, recordDrilling, stockBox, visitFootprint, viseBoxes } from './stock';
 import type { Box, CuttingTool, Heightmap } from './stock';
 
 export interface SafetySetup {
@@ -70,7 +70,7 @@ export function inspectMotions(segments: MotionSegment[], setup: SafetySetup, st
         if (segment.kind !== 'rapid' && segment.lengthOffset === null) return alarm('lengthRequired', 'G43 H');
         if (tip.z < stockBox.min.z - 1e-6) return alarm('belowStock', 'Z');
       }
-      if (tool && viseBoxes.some(box => overlaps(tip, tool.actual / 2, box) && tip.z < box.max.z - 1e-6 && tip.z + tool.length > box.min.z + 1e-6)) return alarm('viseCollision', `T${tool.pocket}`);
+      if (tool && viseBoxes.some(box => overlaps(tip, tool.actual / 2, box) && tip.z < box.max.z - 1e-6 && tip.z + realLength(tool) > box.min.z + 1e-6)) return alarm('viseCollision', `T${tool.pocket}`);
       if (!tool || !inStock || tip.z >= 0) continue;
       let contact = false; let samples = 0;
       visitFootprint(next, tool, tip, (index, surface) => { samples++; if (surface < next.heights[index]! - 1e-4) contact = true; });

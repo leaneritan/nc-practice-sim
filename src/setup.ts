@@ -7,7 +7,9 @@ export const workSystems: WorkSystem[] = [54, 55, 56, 57, 58, 59];
 export const toolKinds = ['endMill', 'faceMill', 'centerDrill', 'drill', 'tap', 'reamer', 'chamfer', 'ballMill'] as const;
 export type { ToolKind } from './nc/stock';
 import type { ToolKind } from './nc/stock';
-export interface ToolData { pocket: number; kind: ToolKind; nominal: number; actual: number; length: number; life: number }
+export interface ToolData { pocket: number; kind: ToolKind; nominal: number; actual: number; length: number; life: number;
+  /** Practice only (TOOL DATA "real − stored"): the real tool is this much longer (+) or shorter (−) than `length`. */
+  lengthError?: number }
 export function defaultOffsets(): Record<WorkSystem, Vec3> {
   return Object.fromEntries(workSystems.map(id => [id, defaultWorkOrigin()])) as Record<WorkSystem, Vec3>;
 }
@@ -36,7 +38,10 @@ export function restoreSetup(saved: unknown) {
     if (index >= 20 || !raw || typeof raw !== 'object') continue;
     const tool = raw as ToolData;
     if (tool.pocket === index + 1 && toolKinds.includes(tool.kind) && valid(tool.nominal, 0, 1000) &&
-        valid(tool.actual, 0, 1000) && valid(tool.length, 0, 10000) && valid(tool.life, 0, 1e6)) tools[index] = { ...tool };
+        valid(tool.actual, 0, 1000) && valid(tool.length, 0, 10000) && valid(tool.life, 0, 1e6)) {
+      const { lengthError, ...rest } = tool;
+      tools[index] = valid(lengthError, -50, 50) && lengthError !== 0 ? { ...rest, lengthError } : rest;
+    }
   }
   return { workOffsets: offsets, tools };
 }

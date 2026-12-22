@@ -11,6 +11,23 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Practice tool length error in TOOL DATA (PR 10 of the study series)
+
+**What:** TOOL DATA has a new column, **実長との差（練習用）/ Real − stored (practice)**. Type how much longer (+) or shorter
+(−) the real tool is than its stored LENGTH (−50 to 50 mm). The control still compensates with LENGTH for G43 H, but the
+stock, hole depths and vise collision use the real length (LENGTH + error), so a 0.5 mm setup mistake now cuts 0.5 mm too
+deep in a real run, not only in the offset drill. A cell with an error is shaded and a note above the table names the
+tools. 0 or empty means no error; **Reset to default setup** clears it. Lessons use their own default tools, so a practice
+error never changes a lesson check. Roadmap 1.6's practice text now suggests trying it.
+
+**Code:** `lengthError?` on `ToolData` (`src/setup.ts`, validated in `restoreSetup`: kept only if finite, non-zero and
+within ±50) and on `CuttingTool` with `realLength()` (`src/nc/stock.ts`); `physicalTip` and the vise check in
+`src/nc/safety.ts` use the real length. UI in `ToolDataScreen` (`SetupScreens.tsx`). Tests: `src/nc/lengthError.test.ts`.
+Core pure tests (interpreter, machine, stock, safety, Mazatrol) give the same results as on `main` with the stand-in runner.
+
+**How to check by hand:** TOOL DATA → T1 → Real − stored 0.5 → MEMORY → run the drilling sample → the holes in the 3D
+stock and hole list are 0.5 mm deeper than programmed.
+
 ## 2026-12-23 · Drawing-reading drill with a made-up practice plate (PR 9 of the study series)
 
 **What:** a tenth drill, **図面全体を読む / Reading a whole drawing** (roadmap 1.13, week 6). Each question draws a new

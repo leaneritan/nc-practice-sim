@@ -312,3 +312,6 @@ button:disabled { opacity: .45; cursor: default; }
 .dwg-dim text, .dwg-note text, .dwg-small, .dwg-title text { font: 14px system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; fill: #111; }
 .dwg-title rect, .dwg-title line { fill: none; stroke: #111; stroke-width: 1.2; }
 .dwg-symbol path, .dwg-symbol circle { fill: none; stroke: #111; stroke-width: 1.2; }
+
+/* TOOL DATA: a practice length error is set on this tool. */
+td.practice-error { background: #fff1d6; }
