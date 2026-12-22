@@ -159,6 +159,8 @@ export const ja: Messages = {
   "mode": "運転モード",
   "screensLabel": "画面選択",
   "controls": "操作盤",
+  runBar: "運転キー（スマートフォン用）",
+  runBarPanel: "操作盤（sōsaban）へ",
   "workPosition": "ワーク位置",
   "machinePosition": "機械位置",
   "remaining": "残移動量",

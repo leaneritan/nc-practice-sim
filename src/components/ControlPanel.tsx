@@ -5,6 +5,14 @@ import { locked } from '../nc/machine';
 import type { Vec3 } from '../nc';
 
 export type JogInput = { axis: keyof Vec3; direction: -1 | 1 } | null;
+/** Which cycle keys can be pressed now; shared by the panel and the phone run bar so they never disagree. */
+export function cycleKeys(machine: Machine) {
+  return {
+    start: ['MEMORY', 'MDI'].includes(machine.mode) && !['running', 'alarm'].includes(machine.status),
+    hold: machine.status === 'running',
+    reset: !machine.emergency,
+  };
+}
 export function ControlPanel({ help, machine, mode, start, hold, reset, emergency, controls, coolant, handle, setHandle, jog, setJog, optional }: {
   help?: ReactNode;
   machine: Machine; mode: (mode: MachineMode) => void; start: () => void; hold: () => void; reset: () => void;
@@ -17,16 +25,17 @@ export function ControlPanel({ help, machine, mode, start, hold, reset, emergenc
   const { t } = useI18n();
   const manual = ['JOG', 'RAPID', 'HANDLE', 'ZERO RETURN'].includes(machine.mode);
   const blocked = locked(machine) || machine.status === 'alarm';
-  return <aside className="operator-panel" aria-label={t.panel.controls}>
+  const keys = cycleKeys(machine);
+  return <aside id="operator-panel" className="operator-panel" aria-label={t.panel.controls}>
     <div className="control-help">{help}</div>
     <div role="group" aria-label={t.panel.mode} className="mode-keys">
       {Object.entries(t.panel.modes).map(([id, label]) => <button key={id} disabled={id === 'TAPE' || blocked}
         aria-pressed={machine.mode === id} onClick={() => mode(id as MachineMode)}>{label}</button>)}
     </div>
     <div className="cycle-keys">
-      <button className="start-key" disabled={!['MEMORY', 'MDI'].includes(machine.mode) || ['running', 'alarm'].includes(machine.status)} onClick={start}>{t.panel.cycleStart}</button>
-      <button className="hold-key" disabled={machine.status !== 'running'} onClick={hold}>{t.panel.feedHold}</button>
-      <button className="reset-key" disabled={!!machine.emergency} onClick={reset}>{t.panel.reset}</button>
+      <button className="start-key" disabled={!keys.start} onClick={start}>{t.panel.cycleStart}</button>
+      <button className="hold-key" disabled={!keys.hold} onClick={hold}>{t.panel.feedHold}</button>
+      <button className="reset-key" disabled={!keys.reset} onClick={reset}>{t.panel.reset}</button>
       {emergency && <button className="estop-key" aria-pressed={!!machine.emergency} onClick={emergency}>
         <span aria-hidden="true" className="estop-mushroom" />{t.panel.emergencyStop}</button>}
       {machine.emergency && <p className="estop-hint" role="alert">{t.panel.emergencyHint}</p>}

@@ -11,6 +11,23 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Phone run bar (PR 8 of the study series)
+
+**What:** at 650 px wide or less (where the control panel drops far below the machine screen), a bar stays fixed at the
+bottom of the screen: mode and status, work X/Y/Z, and CYCLE START, FEED HOLD, RESET and EMERGENCY STOP, plus a link to
+the full panel. It is only shown while the machine console is visible (not over the study hub, lessons or guide).
+
+**Code:** `src/components/RunBar.tsx` (`useNarrowScreen` with `matchMedia`, `RunBar`). `cycleKeys(machine)` in
+`ControlPanel.tsx` now decides which cycle keys are enabled for both the panel and the bar. `App.tsx` names the shared
+handlers `pressStart` (which still opens the pre-start checklist), `pressHold`, `pressReset`, `pressEmergency`.
+`.run-bar*` styles at the end of `styles.css`; `.has-run-bar` adds bottom padding so the bar never covers the page end.
+
+**Tests:** jsdom has no `matchMedia`, so the bar is off in every older test and CYCLE START stays a single button there.
+`src/RunBar.test.tsx` stubs `matchMedia` for the phone case. Not run yet (packages not installed).
+
+**How to check by hand:** open the preview on a phone, or narrow a desktop window below 650 px. The dark bar appears at
+the bottom; MEMORY → CYCLE START in the bar runs the program (the checklist opens first if it is on).
+
 ## 2026-12-23 · Caliper and micrometer pictures in the measuring drill (PR 7 of the study series)
 
 **What:** the measuring drill's caliper and micrometer questions now show a drawn scale instead of describing it in words.

@@ -246,6 +246,8 @@ export const en = {
   "mode": "Mode",
   "screensLabel": "Screens",
   "controls": "Control panel",
+  runBar: "Run keys (phone)",
+  runBarPanel: "Full panel",
   "workPosition": "Work position",
   "machinePosition": "Machine position",
   "remaining": "Distance remaining",

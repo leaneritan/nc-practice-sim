@@ -288,3 +288,15 @@ button:disabled { opacity: .45; cursor: default; }
 .scale-line { stroke: #1f2a22; stroke-width: 1.2; }
 .scale-number { font: 600 18px system-ui, sans-serif; fill: #1f2a22; }
 .scale-number.small { font-size: 14px; font-weight: 500; }
+
+/* Phone run bar: the cycle keys and work position stay at the bottom of the screen (shown only at 650 px and below). */
+.run-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #14271f; color: #e1f0df; border-top: 2px solid #425b47;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: grid; gap: 6px; box-shadow: 0 -4px 14px rgba(0, 0, 0, .25); }
+.run-bar-status { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: .78rem Consolas, monospace; }
+.run-bar-status strong { color: #b9e3b0; }
+.run-bar-keys { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: stretch; }
+.run-bar-keys button { min-height: 44px; padding: 4px; font-size: .72rem; line-height: 1.1; }
+.run-bar-link { color: #e1f0df; font-size: .72rem; align-self: center; text-align: center; max-width: 64px; }
+.machine-app.has-run-bar { padding-bottom: 140px; }
+.run-bar .estop-key { background: #c4160b; color: #fff; border-color: #7d0d06; }
+.run-bar .estop-key[aria-pressed="true"] { outline: 3px solid #f3d23a; }
