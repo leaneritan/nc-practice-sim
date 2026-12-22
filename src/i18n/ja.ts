@@ -1,9 +1,13 @@
+import { studyJa } from '../study/messages';
+import { precheckJa } from '../components/precheckMessages';
 import { lessonJa } from '../lessons/messages';
 import { en } from './en';
 import type { Messages } from './en';
 
 export const ja: Messages = {
   lessons: lessonJa,
+  study: studyJa,
+  precheck: precheckJa,
   guide: {
     title: '使い方ガイド', help: 'ヘルプ', symbol: '?', back: 'シミュレーターに戻る', contents: 'ガイドの目次',
     loading: 'ガイドを開いています…', table: '参照表',
@@ -15,6 +19,10 @@ export const ja: Messages = {
   unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FCE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
   shapeNames: { PT: 'PT', LIN: 'LIN', SQR: 'SQR', GRD: 'GRD', CIR: 'CIR', LINE: 'LINE', ARC: 'ARC' },
   "library": "プログラム一覧・新規作成",
+  "saveFile": "プログラムをファイルに保存",
+  "openFile": "プログラムファイルを開く…",
+  "openError": "Gコードのテキストファイルでも、このサイトで保存したMazatrolファイルでもありません。何も追加していません。",
+  "fileHint": "Gコードは.ncテキスト、Mazatrolは.mazatrol.jsonで保存します。ファイルを開くと一覧に追加します。",
   "program": "選択プログラム",
   "original": "元のEIA/ISOプログラム",
   "name": "新規プログラム名",
@@ -151,6 +159,8 @@ export const ja: Messages = {
   "mode": "運転モード",
   "screensLabel": "画面選択",
   "controls": "操作盤",
+  runBar: "運転キー（スマートフォン用）",
+  runBarPanel: "操作盤（sōsaban）へ",
   "workPosition": "ワーク位置",
   "machinePosition": "機械位置",
   "remaining": "残移動量",
@@ -185,6 +195,9 @@ export const ja: Messages = {
   "actual": "実径",
   "length": "工具長",
   "life": "残り寿命（分）",
+  lengthError: "実長との差（練習用）",
+  lengthErrorHint: "練習専用：実際の工具が登録した工具長より何mm長い（＋）か短い（−）かを入力します（例：0.5）。制御装置はG43 Hに工具長の値を使いますが、工具は実際の長さで削るので、段取りミスで深く・浅く削れる様子を見られます。普段は0のまま。「初期段取りに戻す」で消えます。",
+  lengthErrorActive: (pockets: string) => `${pockets}に練習用の工具長の差が入っています。制御装置の予想より深く、または浅く削ります。`,
   "toolNote": "H1〜H20は対応する行の工具長を使用します。実径・工具種類は材料除去と干渉計算に使用します。寿命は記録のみで、摩耗は未再現です。",
   "offsetNote": "オフセットは機械座標のmm単位です。G54〜G59でワーク原点を選びます。行を選択しても機械は動かず、表示座標系だけが変わります。",
   "select": "選択",

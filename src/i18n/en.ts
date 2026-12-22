@@ -1,3 +1,5 @@
+import { studyEn } from '../study/messages';
+import { precheckEn } from '../components/precheckMessages';
 import { lessonEn } from '../lessons/messages';
 import type { AlarmCode } from '../nc';
 
@@ -91,6 +93,8 @@ M30
 
 export const en = {
   lessons: lessonEn,
+  study: studyEn,
+  precheck: precheckEn,
   guide: {
     title: 'How to use', help: 'Help', symbol: '?', back: 'Back to simulator', contents: 'Guide chapters',
     loading: 'Opening guide…', table: 'Reference table',
@@ -102,6 +106,10 @@ export const en = {
   unitNames: { COMMON: 'COMMON', WPC: 'WPC', DRILLING: 'DRILLING', 'RGH CBOR': 'RGH CBOR', TAPPING: 'TAPPING', REAMING: 'REAMING', 'FACE MILL': 'FCE MILL', POCKET: 'POCKET', 'LINE OUT': 'LINE OUT', END: 'END' },
   shapeNames: { PT: 'PT', LIN: 'LIN', SQR: 'SQR', GRD: 'GRD', CIR: 'CIR', LINE: 'LINE', ARC: 'ARC' },
   "library": "Program list / Create program",
+  "saveFile": "Save program as file",
+  "openFile": "Open program file…",
+  "openError": "This file is not a G-code text file or a Mazatrol file saved by this site. Nothing was added.",
+  "fileHint": "G-code saves as a .nc text file; Mazatrol saves as .mazatrol.json. Opening a file adds it to the list.",
   "program": "Selected program",
   "original": "Original EIA/ISO program",
   "name": "New program name",
@@ -238,6 +246,8 @@ export const en = {
   "mode": "Mode",
   "screensLabel": "Screens",
   "controls": "Control panel",
+  runBar: "Run keys (phone)",
+  runBarPanel: "Full panel",
   "workPosition": "Work position",
   "machinePosition": "Machine position",
   "remaining": "Distance remaining",
@@ -272,6 +282,9 @@ export const en = {
   "actual": "Actual diameter",
   "length": "Tool length",
   "life": "Remaining life (min)",
+  lengthError: "Real − stored (practice)",
+  lengthErrorHint: "Practice only: type how much longer (+) or shorter (−) the real tool is than its stored LENGTH, for example 0.5. The control still uses LENGTH for G43 H, but the tool cuts with its real length, so you can see a setup mistake cut too deep or too shallow. Leave 0 for normal use; Reset to default setup clears it.",
+  lengthErrorActive: (pockets: string) => `Practice length error set on ${pockets}: those tools cut deeper or shallower than the control expects.`,
   "toolNote": "H1–H20 use the corresponding row’s length. Actual diameter and type determine removal and collision checks. Life is recorded only; wear is not simulated.",
   "offsetNote": "Offsets are in machine millimetres. G54–G59 select a work origin; selecting a row changes the display frame without moving the machine.",
   "select": "Select",

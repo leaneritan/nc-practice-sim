@@ -19,16 +19,21 @@ import { PathView } from './components/PathView';
 import { EventLog } from './components/EventLog';
 import { ToolDataScreen, WorkOffsetScreen } from './components/SetupScreens';
 import { ControlPanel } from './components/ControlPanel';
+import { RunBar, useNarrowScreen } from './components/RunBar';
 import type { JogInput } from './components/ControlPanel';
 import PracticePreview from './PracticePreview';
+import { PreStartCheck } from './components/PreStartCheck';
+import type { Practice } from './study/plan';
+import type { LessonId } from './lessons/types';
 import { parseProgram } from './nc';
-import type { InterpreterOptions, Vec3 } from './nc';
+import type { InterpreterOptions, Vec3, WorkSystem } from './nc';
 import { activeWorkShift, machineToWork } from './nc/coordinates';
 import { createMachine, cycleStart, distanceRemaining, feedHold, locked, manualMove, motionRate, currentSegment,
   emergencyStop, resetMachine, setControls, setCoolant, setMode, tickMachine, visibleSegments } from './nc/machine';
 
 const LessonsScreen = lazy(() => import('./lessons/LessonsScreen'));
 const Guide = lazy(() => import('./guide/Guide'));
+const StudyScreen = lazy(() => import('./study/StudyScreen'));
 type Screen = MachineScreen;
 const axes = ['x', 'y', 'z'] as const;
 export default function App() {
@@ -48,6 +53,10 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('PROGRAM');
   const [guideChapter, setGuideChapter] = useState<GuideChapter | null>(null);
   const [lessonView, setLessonView] = useState<'lessons' | 'progress' | null>(null);
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [precheckOpen, setPrecheckOpen] = useState(false);
+  const [lessonStart, setLessonStart] = useState<LessonId>('face');
+  const narrow = useNarrowScreen();
   const lessonReturnFocus = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
   const [mdi, setMdi] = useState('');
@@ -74,9 +83,34 @@ export default function App() {
   const actualSpeed = machine.state.spindle === 'off' ? 0 : machine.state.speed * machine.controls.spindle / 100;
   const editable = !busy && machine.status !== 'alarm' && (machine.mode === 'EDIT' || machine.mode === 'MDI');
   function invalidate() { setMachine(current => resetMachine(current)); }
+  function runCycle() {
+    setMachine(current => expansion?.issues.length && current.mode !== 'MDI' ? { ...current, status: 'alarm', alarms: [{ code: 'unitParameters', line: 0, detail: expansion.issues[0]!.unit }] } : cycleStart(current, current.mode === 'MDI' ? mdi : memorySource, current.mode === 'MDI' ? { ...options, sourceUnits: undefined } : options));
+    setScreen('POSITION');
+  }
+  /** The work zero a new MEMORY run will use: Mazatrol WPC, or the first G54–G59 in the program. */
+  const startFrame = useMemo(() => {
+    if (expansion?.wpc) return { name: 'WPC', zero: { x: expansion.wpc.x, y: expansion.wpc.y, z: expansion.wpc.z } };
+    const found = /G\s*5([4-9])(?!\d)/.exec(memorySource.replace(/\([^)]*\)/g, ' ').toUpperCase());
+    const system = (found ? 50 + Number(found[1]) : machine.state.workSystem) as WorkSystem;
+    return { name: `G${system}`, zero: store.workOffsets[system] };
+  }, [expansion, memorySource, machine.state.workSystem, store.workOffsets]);
   function openLessons(view: 'lessons' | 'progress') {
     if (!lessonView && document.activeElement instanceof HTMLElement) lessonReturnFocus.current = document.activeElement;
-    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setLessonView(view);
+    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setStudyOpen(false); setLessonView(view);
+  }
+  function openStudy() {
+    if (!studyOpen && !lessonView && document.activeElement instanceof HTMLElement) lessonReturnFocus.current = document.activeElement;
+    setGuideChapter(null); setJogInput(null); setMachine(feedHold); setLessonView(null); setStudyOpen(true);
+  }
+  /** Leave the study hub and open the place where a roadmap lesson is practised. */
+  function openPractice(item: Practice) {
+    if (item.kind === 'cards' || item.kind === 'drill') return; // These open inside the study hub itself.
+    setStudyOpen(false);
+    if (item.kind === 'lesson') { setLessonStart(item.lesson); openLessons('lessons'); return; }
+    if (item.kind === 'guide') { openGuide(item.chapter); return; }
+    setScreen(item.screen);
+    const mode = item.mode;
+    if (mode) setMachine(current => locked(current) ? current : setMode(current, mode));
   }
   function openGuide(chapter: GuideChapter) {
     if (!guideChapter && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
@@ -104,7 +138,7 @@ export default function App() {
     };
     const stop = () => setJogInput(null);
     const down = (event: KeyboardEvent) => {
-      if (guideChapter || lessonView) return;
+      if (guideChapter || lessonView || studyOpen) return;
       if (event.target instanceof HTMLElement && (event.target.matches('input, textarea, select, button') || event.target.isContentEditable)) return;
       if (!['JOG', 'RAPID', 'HANDLE'].includes(machine.mode) || busy || !map[event.key]) return;
       event.preventDefault(); if (event.repeat) return;
@@ -115,7 +149,7 @@ export default function App() {
     window.addEventListener('keydown', down); window.addEventListener('keyup', stop); window.addEventListener('blur', stop);
     document.addEventListener('visibilitychange', stop);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', stop); window.removeEventListener('blur', stop); document.removeEventListener('visibilitychange', stop); };
-  }, [machine.mode, busy, handle, options, guideChapter, lessonView]);
+  }, [machine.mode, busy, handle, options, guideChapter, lessonView, studyOpen]);
 
   const activeTools = activeOptions.safety?.tools ?? store.tools;
   const stockOrigin = activeOptions.safety?.stockOrigin ?? store.workOffsets[54];
@@ -131,9 +165,14 @@ export default function App() {
       <dl>{axes.map(axis => <div key={axis}><dt>{axis.toUpperCase()}</dt><dd aria-label={`${label} ${axis.toUpperCase()}`}>{number(point[axis])}</dd></div>)}</dl>
     </section>;
   }
-  return <main className="machine-app">
+  // The cycle keys, shared by the control panel and the phone run bar.
+  const pressStart = () => { if (store.preStartCheck && machine.mode === 'MEMORY' && ['idle', 'complete'].includes(machine.status) && !machine.emergency) setPrecheckOpen(true); else runCycle(); };
+  const pressHold = () => { setJogInput(null); setMachine(feedHold); };
+  const pressReset = () => { setJogInput(null); setMachine(resetMachine); };
+  const pressEmergency = () => { setJogInput(null); setMachine(emergencyStop); setScreen('POSITION'); };
+  return <main className={narrow ? 'machine-app has-run-bar' : 'machine-app'}>
     <header className="app-header"><div><p className="eyebrow">{t.subtitle}</p><h1>{t.title}</h1></div>
-      <div className="header-actions"><button onClick={() => openLessons('lessons')}>{t.lessons.title}</button><button onClick={() => openLessons('progress')}>{t.lessons.progress}</button><button className="secondary" onClick={() => openGuide('start')}>{t.guide.title}</button>
+      <div className="header-actions"><button onClick={openStudy}>{t.study.open}</button><button onClick={() => openLessons('lessons')}>{t.lessons.title}</button><button onClick={() => openLessons('progress')}>{t.lessons.progress}</button><button className="secondary" onClick={() => openGuide('start')}>{t.guide.title}</button>
       <div role="group" aria-label={t.language} className="language-switch">
         <button lang="ja" aria-pressed={language === 'ja'} onClick={() => store.setLanguage('ja')}>{t.japanese}</button>
         <button lang="en" aria-pressed={language === 'en'} onClick={() => store.setLanguage('en')}>{t.english}</button>
@@ -142,8 +181,9 @@ export default function App() {
     </header>
     <p className="disclaimer">{t.disclaimer}</p><p className="hint">{t.sim.defaults}</p>
     {guideChapter && <Suspense fallback={<p role="status">{t.guide.loading}</p>}><Guide chapter={guideChapter} onChapter={setGuideChapter} onClose={() => setGuideChapter(null)} backLabel={lessonView ? t.lessons.backToLessons : undefined} /></Suspense>}
-    {lessonView && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.lessons.title}…</p>}><LessonsScreen view={lessonView} onView={setLessonView} onGuide={openGuide} onClose={() => { setLessonView(null); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
-    <div hidden={guideChapter !== null || lessonView !== null}>
+    {lessonView && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.lessons.title}…</p>}><LessonsScreen start={lessonStart} view={lessonView} onView={setLessonView} onGuide={openGuide} onClose={() => { setLessonView(null); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
+    {studyOpen && <div hidden={guideChapter !== null}><Suspense fallback={<p role="status">{t.study.title}…</p>}><StudyScreen onPractice={openPractice} onClose={() => { setStudyOpen(false); requestAnimationFrame(() => lessonReturnFocus.current?.focus()); }} /></Suspense></div>}
+    <div hidden={guideChapter !== null || lessonView !== null || studyOpen}>
     <div className="machine-console">
       <div className="display-unit">
         <div className="machine-status" role="status" aria-label={t.panel.statusLabel}>
@@ -219,15 +259,16 @@ export default function App() {
           <button role="tab" id={`tab-${id.replaceAll(' ', '-')}`} aria-controls="machine-screen" aria-selected={screen === id} key={id} onClick={() => setScreen(id as Screen)}>{label}</button>)}</nav>
       </div>
       <ControlPanel help={<HelpButton chapter="controls" onOpen={openGuide} />} machine={machine} mode={mode => { setJogInput(null); setMachine(current => setMode(current, mode)); setScreen(['EDIT', 'MDI'].includes(mode) ? 'PROGRAM' : 'POSITION'); }}
-        start={() => { setMachine(current => expansion?.issues.length && current.mode !== 'MDI' ? { ...current, status: 'alarm', alarms: [{ code: 'unitParameters', line: 0, detail: expansion.issues[0]!.unit }] } : cycleStart(current, current.mode === 'MDI' ? mdi : memorySource, current.mode === 'MDI' ? { ...options, sourceUnits: undefined } : options)); setScreen('POSITION'); }}
-        hold={() => { setJogInput(null); setMachine(feedHold); }} reset={() => { setJogInput(null); setMachine(resetMachine); }}
-        emergency={() => { setJogInput(null); setMachine(emergencyStop); setScreen('POSITION'); }}
+        start={pressStart} hold={pressHold} reset={pressReset} emergency={pressEmergency}
         controls={changes => setMachine(current => setControls(current, changes))} coolant={() => setMachine(setCoolant)} handle={handle} setHandle={setHandle}
         optional={enabled => { store.setOptionalStop(enabled); setMachine(current => setControls(current, { optionalStop: enabled })); }}
         jog={(axis, direction) => setMachine(current => manualMove(current, axis, direction, handle, options))} setJog={setJogInput} />
     </div>
+    {narrow && <RunBar machine={machine} work={work} start={pressStart} hold={pressHold} reset={pressReset} emergency={pressEmergency} />}
     <section className="panel setup-actions"><HelpButton chapter="setup" onOpen={openGuide} /><button disabled={busy} onClick={() => { setJogInput(null); store.resetSetup(); setMachine(setControls(createMachine(machineHome), { optionalStop: store.optionalStop })); }}>{t.sim.resetSetup}</button><p className="hint">{t.sim.resetHint}</p>
       <button disabled={busy} onClick={() => setMachine(current => ({ ...resetMachine(current), stock: createStock() }))}>{t.sim.newStock}</button><p className="hint">{t.sim.stockHint}</p></section>
+    {precheckOpen && <PreStartCheck source={memorySource} tools={store.tools} workName={startFrame.name} workZero={startFrame.zero} controls={machine.controls}
+      onControls={changes => setMachine(current => setControls(current, changes))} onCancel={() => setPrecheckOpen(false)} onStart={() => { setPrecheckOpen(false); runCycle(); }} />}
     {machine.alarms.length > 0 && screen !== 'ALARM' && <button className="alarm-summary" onClick={() => setScreen('ALARM')}>{t.panel.screens.ALARM} · {t.line} {machine.alarms[0]!.line} · {t.alarms[machine.alarms[0]!.code]}</button>}
     <section className="panel glossary-panel" aria-labelledby="glossary-heading"><h2 id="glossary-heading">{t.glossary}</h2><p className="hint">{t.glossaryHint}</p>
       <HelpButton chapter="start" onOpen={openGuide} />

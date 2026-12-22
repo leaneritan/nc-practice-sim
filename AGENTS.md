@@ -27,7 +27,9 @@ It is a learning simulator, not a real CAM/CNC tool. Mainly used on a PC/laptop 
 - Pure TypeScript core in `src/nc/` (parsers, interpreter, Mazatrol-unit → toolpath expansion,
   simulation) with NO React inside, covered by Vitest unit tests.
 - 2D views: canvas. 3D view: three.js (@react-three/fiber OK).
-- State: Zustand. Programs, tool data and lesson progress saved in localStorage; export/import as JSON.
+- State: Zustand. Programs, tool data, lesson progress and study data saved in localStorage. `src/backup.ts` saves and
+  restores all stores in one file through each store's own migrate/merge; programs also save/open as single files.
+  A new persisted store must be added to `stores` in `src/backup.ts`.
 - Readable code with comments that explain the machining logic — I want to learn from the code too.
 
 ## Machine models
@@ -89,8 +91,17 @@ Include sample programs that look like FeatureCAM output (header comments, tool 
   1 Face the top 1 mm · 2 Drill 4 holes · 3 Tap M8 ×4 · 4 Pocket 40×20 depth 5 ·
   5 Outside contour (LINE OUT) · 6 Counterbored hole grid like a chip rack ·
   7 A small real-looking part combining all of the above.
-- 段取り (Setup) checklist before CYCLE START: work origin set? tools in TOOL DATA? stock size? coolant?
-- Glossary page listing all <Term>s with search, linked from every tooltip.
+- Study hub (学習ハブ, `src/study/`): ties the site to the learner's CNC learning roadmap (Stage 1 lessons 1.1–1.14,
+  11-week calendar from 14 Dec 2026, job start 1 Mar 2027). Today page: days left, this week's lessons, next lesson,
+  tick boxes and buttons that open the place where each lesson is practised. Lessons are taught in the chat with Claude;
+  the site is for practice. Saved in localStorage key `nc-practice-study-v1`. Only lesson numbers, short titles and
+  practice links are copied from the roadmap; never company material.
+  Word cards (`src/study/vocab.ts`, 155 roadmap words, `srs.ts` boxes 1/3/7/14/30 days) and a searchable word list.
+  Drills (`src/study/drills.ts`): seeded 5-question rounds with sure/unsure, explanations and saved results.
+  New drill = generator in `drills.ts` + text in `drillMessages.ts` (ja and en) + a link in `plan.ts`.
+- 段取り (Setup) checklist before CYCLE START (built Dec 2026: `PreStartCheck.tsx`, `src/nc/precheck.ts`): work zero in use,
+  tools from TOOL DATA, G43 H vs tool in spindle, missing G43, decimal warnings, SINGLE BLOCK / 25% rapid, two hand checks.
+- Glossary search: the study hub's word list searches the 155 roadmap words and all <Term>s.
 - Visible note on start screen (in both languages): "練習用シミュレーター — 実機の操作は必ず会社の指導に従うこと /
   Practice simulator — always follow company training on real machines."
 
@@ -108,6 +119,7 @@ Phases 1–6B are done (built with Codex up to Nov 2026). Dec 2026: Claude's rev
 5. Mazatrol unit editor (COMMON, WPC, DRILLING, TAPPING, RGH CBOR, FACE MILL, POCKET, LINE OUT, END),
    automatic tool sequence, SHAPE CHECK, expansion to toolpath. ✓
 6. Lessons 1–7 with automatic checks and progress page. ✓
+6C. Study hub with the roadmap Today page (Dec 2026, Claude).
 7. (Later) NC lathe / multi-tasking mode (Mazak QUICK TURN / INTEGREX style). Waits on which machine
    the user starts on at the new job.
 

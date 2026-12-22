@@ -2,7 +2,11 @@ import type { MotionSegment, Vec3 } from './types';
 import { machineToWork } from './coordinates';
 
 export type ToolKind = 'endMill' | 'faceMill' | 'centerDrill' | 'drill' | 'tap' | 'reamer' | 'chamfer' | 'ballMill';
-export interface CuttingTool { pocket: number; kind: ToolKind; actual: number; length: number }
+export interface CuttingTool { pocket: number; kind: ToolKind; actual: number; length: number;
+  /** Practice only: how much longer (+) or shorter (−) the real tool is than the stored length. The control never sees it. */
+  lengthError?: number }
+/** The tool's real length: stored length plus any practice error. */
+export const realLength = (tool: CuttingTool) => tool.length + (tool.lengthError ?? 0);
 export interface Box { min: Vec3; max: Vec3 }
 export const stockBox: Box = { min: { x: 0, y: 0, z: -20 }, max: { x: 100, y: 60, z: 0 } };
 export const viseBoxes: Box[] = [
@@ -42,7 +46,7 @@ export function pathLength(segment: MotionSegment): number {
 }
 /** Fixed physical fixture: actual tool length, not the programmed H, determines collision/removal. */
 export function physicalTip(machine: Vec3, origin: Vec3, tool?: CuttingTool, rotation = 0): Vec3 {
-  return machineToWork(machine, { ...origin, z: origin.z + (tool?.length ?? 0) }, rotation);
+  return machineToWork(machine, { ...origin, z: origin.z + (tool ? realLength(tool) : 0) }, rotation);
 }
 export function visitFootprint(map: Heightmap, tool: CuttingTool, tip: Vec3, visit: (index: number, surface: number) => void) {
   const radius = tool.actual / 2;

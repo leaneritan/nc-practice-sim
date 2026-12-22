@@ -50,7 +50,9 @@ export function ToolDataScreen({ disabled, beforeEdit }: { disabled: boolean; be
     <h2>{t.panel.screens['TOOL DATA']} · <Term id="toolLength" /></h2>
     <label>{t.sim.pocketWidth}<NumberField label={t.sim.pocketWidth} value={pocketWidth} min={0} max={1000} disabled={disabled} commit={value => { beforeEdit(); setPocketWidth(value); }} /></label><p className="hint">{t.sim.pocketHint}</p>
     <p className="hint">{t.panel.toolNote}</p><p className="hint">{disabled ? t.panel.setupLocked : t.panel.saveHint}</p>
-    <div className="setup-scroll"><table><thead><tr><th>{t.panel.pocket}</th><th>{t.panel.kind}</th>{fields.map(field => <th key={field}>{t.panel[field]}</th>)}</tr></thead>
+    <p className="hint">{t.panel.lengthErrorHint}</p>
+    {tools.some(tool => tool.lengthError) && <p className="decimal-warning" role="note">{t.panel.lengthErrorActive(tools.filter(tool => tool.lengthError).map(tool => `T${tool.pocket}`).join(', '))}</p>}
+    <div className="setup-scroll"><table><thead><tr><th>{t.panel.pocket}</th><th>{t.panel.kind}</th>{fields.map(field => <th key={field}>{t.panel[field]}</th>)}<th>{t.panel.lengthError}</th></tr></thead>
       <tbody>{tools.map(tool => <tr key={tool.pocket}>
         <th scope="row">{tool.pocket}</th>
         <td><select aria-label={`${t.panel.kind} T${tool.pocket}`} value={tool.kind} disabled={disabled}
@@ -60,6 +62,8 @@ export function ToolDataScreen({ disabled, beforeEdit }: { disabled: boolean; be
         {fields.map(field => <td key={field}><NumberField label={`${t.panel[field]} H${tool.pocket}`} value={tool[field]} min={field === 'actual' || field === 'length' ? .001 : 0}
           max={field === 'length' ? 10000 : field === 'life' ? 1e6 : 1000} disabled={disabled}
           commit={value => { beforeEdit(); setTool(tool.pocket, { [field]: value }); }} /></td>)}
+        <td className={tool.lengthError ? 'practice-error' : undefined}><NumberField label={`${t.panel.lengthError} T${tool.pocket}`} value={tool.lengthError ?? 0} min={-50} max={50} disabled={disabled}
+          commit={value => { beforeEdit(); setTool(tool.pocket, { lengthError: value || undefined }); }} /></td>
       </tr>)}</tbody></table></div>
   </section>;
 }
