@@ -1,9 +1,29 @@
 import type { StageOneId, WeekId } from './plan';
+import type { VocabGroup } from './vocab';
 
 interface LessonText { title: string; practise: string }
 export const studyEn = {
   title: 'Study hub', open: 'Study hub', back: 'Back to simulator',
-  tabs: { today: 'Today' },
+  tabs: { today: 'Today', cards: 'Word cards', words: 'Word list' },
+  openCards: (group: string) => `Word cards: ${group}`,
+  cards: {
+    intro: '155 shop-floor words from your roadmap. Say the answer out loud before you show it. "Got it" brings the word back after 1, 3, 7, 14, then 30 days. "Again" brings it back today.',
+    group: 'Words', allGroups: 'All groups', newPerDay: 'New words per day',
+    due: (n: number) => `${n} cards to review today`, learned: (n: number, total: number) => `${n} of ${total} words learned (reached the 7-day box)`,
+    start: 'Start cards', none: 'Nothing to review right now. New words come back tomorrow.',
+    meaning: 'What does it mean?', sayJapanese: 'Say it in Japanese, out loud.', show: 'Show answer', again: 'Again', good: 'Got it',
+    left: (n: number) => `${n} left`, finished: 'Done for now. Well done.', stop: 'Stop', unsure: 'This reading or screen label is not confirmed. Ask at the shop.',
+    box: (b: number) => `Box ${b} of 5`, review: 'Review today’s cards',
+  },
+  groups: {
+    shop: 'Shop and paperwork', machines: 'Machines', tools: 'Tools and holders', setup: 'Workholding and setup', cutting: 'Cutting conditions',
+    control: 'Control panel and G-code', mazatrol: 'MAZATROL', measuring: 'Measuring', drawings: 'Drawings', materials: 'Materials',
+    quality: 'Quality and defects', safety: 'Safety and workplace',
+  } satisfies Record<VocabGroup, string>,
+  words: {
+    search: 'Search in Japanese, romaji or English', results: (n: number) => `${n} words`, roadmap: 'Roadmap words', sim: 'Simulator terms (tap for details)',
+    japanese: 'Japanese', romaji: 'Romaji', english: 'English', meaning: 'Meaning', group: 'Group', noMatch: 'No word matches. Try fewer letters.',
+  },
   intro: 'Lessons and checks happen in the chat with Claude. This page is where you practise them, tick them off and see what comes next.',
   today: 'Today', daysLeft: (n: number) => n > 0 ? `${n} days until 1 March` : n === 0 ? 'Your first day is today' : 'Your new job has started',
   thisWeek: 'This week in the roadmap', weekOf: (date: string) => `Week of ${date}`,
@@ -46,7 +66,26 @@ export type StudyMessages = typeof studyEn;
 
 export const studyJa: StudyMessages = {
   title: '学習ハブ', open: '学習ハブ', back: 'シミュレーターに戻る',
-  tabs: { today: '今日' },
+  tabs: { today: '今日', cards: '単語カード', words: '用語検索' },
+  openCards: (group: string) => `単語カード：${group}`,
+  cards: {
+    intro: 'ロードマップの現場用語155語です。答えを見る前に声に出して言いましょう。「覚えていた」は1・3・7・14・30日後に、「もう一度」は今日中にもう一度出ます。',
+    group: '用語グループ', allGroups: 'すべて', newPerDay: '1日の新しい単語数',
+    due: (n: number) => `今日の復習カード：${n}枚`, learned: (n: number, total: number) => `${total}語中${n}語を習得（7日の箱に到達）`,
+    start: 'カードを始める', none: '今は復習するカードがありません。新しい単語は明日また出ます。',
+    meaning: '意味は？', sayJapanese: '日本語で、声に出して言いましょう。', show: '答えを見る', again: 'もう一度', good: '覚えていた',
+    left: (n: number) => `残り${n}枚`, finished: '今日の分は終わりです。お疲れさまでした。', stop: 'やめる', unsure: 'この読み方・画面表示は未確認です。職場で確認しましょう。',
+    box: (b: number) => `箱 ${b}／5`, review: '今日のカードを復習',
+  },
+  groups: {
+    shop: '工場・書類', machines: '機械', tools: '工具・ホルダ', setup: '取付け・段取り', cutting: '切削条件',
+    control: '操作盤・Gコード', mazatrol: 'MAZATROL', measuring: '測定', drawings: '図面', materials: '材料',
+    quality: '品質・不良', safety: '安全・職場',
+  },
+  words: {
+    search: '日本語・ローマ字・英語で検索', results: (n: number) => `${n}語`, roadmap: 'ロードマップの用語', sim: 'シミュレーターの用語（タップで詳細）',
+    japanese: '日本語', romaji: 'ローマ字', english: '英語', meaning: '意味', group: 'グループ', noMatch: '一致する用語がありません。文字を減らしてみましょう。',
+  },
   intro: 'レッスンと理解チェックはClaudeとのチャットで行います。このページでは練習し、終わったレッスンにチェックを付け、次にやることを確認します。',
   today: '今日', daysLeft: (n: number) => n > 0 ? `3月1日まであと${n}日` : n === 0 ? '今日が初出勤日です' : '新しい仕事が始まりました',
   thisWeek: 'ロードマップの今週の予定', weekOf: (date: string) => `${date}の週`,

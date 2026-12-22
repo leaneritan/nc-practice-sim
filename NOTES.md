@@ -11,6 +11,32 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Study hub: word cards and word list (PR 2 of the study series)
+
+**What:** two new tabs in the study hub.
+- **単語カード / Word cards:** the 155 words of the roadmap's vocabulary table (`src/study/vocab.ts`, 12 groups) with spaced
+  review (`src/study/srs.ts`). A card shows the Japanese; the learner says the meaning out loud, then shows the answer
+  (romaji, English, a one-line note) and presses 覚えていた / Got it or もう一度 / Again. Got it moves the card up one box and
+  brings it back after 1, 3, 7, 14, then 30 days; Again brings it back in the same session. When a word reaches box 2,
+  a reverse card (English → say the Japanese) is added. New words per day: 5–30 (default 10). Cards can be limited to
+  one group; roadmap lessons open the matching group (1.8 → measuring, 1.13 → drawings, and so on).
+- **用語検索 / Word list:** search the 155 words and the 50 simulator glossary terms in Japanese, romaji (accents optional:
+  "kogucho" finds kōguchō) or English, with a group filter.
+- The Today tab shows how many cards are due.
+
+**Why:** the roadmap's study-hub section asked for vocabulary with spaced repetition; the simulator glossary had only 50
+machine terms and no search.
+
+**Data:** card state is saved with the study ticks in `nc-practice-study-v1`: `cards` (key `"<word id>:ja"` or `":en"`
+→ `{ box, due, reviews, lapses }`), `newToday`, `newLimit`. Word ids (`tools-03`) are stable; edit text freely but keep
+ids. 13 words are marked `unsure` because the roadmap could not confirm their reading or screen label.
+
+**How to check by hand:** 学習ハブ → 単語カード → カードを始める. 町工場 shows; 答えを見る shows machi-kōba; 覚えていた moves on.
+Reload: the next session shows the remaining new words; the first card returns tomorrow. 用語検索: type "kikai genten".
+
+**Not done:** no audio, no kana for the roadmap words (the table has kanji, romaji and English only), no CSV export for
+Anki yet.
+
 ## 2026-12-23 · Study hub: Today page (PR 1 of the study series)
 
 **What:** a new **学習ハブ / Study hub** button in the header opens `src/study/StudyScreen.tsx`. It shows today's local

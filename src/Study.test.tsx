@@ -13,7 +13,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const lessonRow = (title: string) => within(screen.getByRole('list', { name: en.study.stageOne })).getByText(title).closest('li')!;
 beforeEach(() => {
   localStorage.clear();
-  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {} });
+  usePrograms.setState({ documents: [], activeId: null }); useLessons.setState({ progress: {}, drafts: {} }); useStudy.setState({ done: {}, cards: {}, newToday: { date: '', count: 0 }, newLimit: 10 });
   useAppStore.setState({ language: 'en', program: 'G91 G1 X-10. F60\nM30', workOffsets: defaultOffsets(), tools: defaultTools(), pocketWidth: 0, strictDecimals: true, optionalStop: false });
 });
 
@@ -40,5 +40,28 @@ describe('study hub', () => {
     const feeds = lessonRow(en.study.lessons['1.11'].title);
     await user.click(within(feeds).getByRole('button', { name: en.study.openLesson(en.lessons.items.drill.title) }));
     await screen.findByRole('heading', { name: en.lessons.items.drill.title });
+  });
+  it('reviews word cards: show, answer, and the next card follows', async () => {
+    const user = userEvent.setup(); render(<App />);
+    await user.click(button(en.study.open)); await screen.findByRole('heading', { name: en.study.title });
+    await user.click(button(en.study.cards.review));
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en.study.cards.start}`) }));
+    expect(screen.getByText('町工場')).toBeInTheDocument();
+    await user.click(button(en.study.cards.show));
+    expect(screen.getByText('machi-kōba')).toBeInTheDocument();
+    await user.click(button(en.study.cards.good));
+    expect(useStudy.getState().cards['shop-01:ja']?.box).toBe(1);
+    expect(useStudy.getState().newToday.count).toBe(1);
+    expect(screen.getByText('多品種少量')).toBeInTheDocument();
+    await user.click(button(en.study.cards.show)); await user.click(button(en.study.cards.again));
+    expect(screen.getByText(en.study.cards.left(9))).toBeInTheDocument();
+  });
+  it('searches the word list in romaji without accents', async () => {
+    const user = userEvent.setup(); render(<App />);
+    await user.click(button(en.study.open)); await screen.findByRole('heading', { name: en.study.title });
+    await user.click(button(en.study.tabs.words));
+    await user.type(screen.getByRole('searchbox'), 'kikai genten');
+    const table = screen.getByRole('table', { name: en.study.words.roadmap });
+    expect(within(table).getByText('原点 / 機械原点 / ワーク原点')).toBeInTheDocument();
   });
 });

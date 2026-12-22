@@ -234,3 +234,14 @@ button:disabled { opacity: .45; cursor: default; }
 .study-tick { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .study-tick input { width: 20px; height: 20px; margin-top: 3px; accent-color: #2f6b4f; flex-shrink: 0; }
 @media (max-width: 600px) { .study-card { padding: 14px; } .study-big { font-size: 1.2rem; } }
+.study-tabs button { padding: 8px 18px; border: 1px solid #bdcdbc; border-radius: 6px; background: #f5f7f0; }
+.study-tabs button[aria-pressed='true'] { background: #173f34; color: #fff; border-color: #173f34; }
+.study-cards select, .study-search input, .lesson-actions label select { padding: 7px; border: 1px solid #b9c7ba; border-radius: 5px; background: #fffefa; color: inherit; font: inherit; min-width: 120px; }
+.study-search { flex: 1 1 260px; }
+.study-search input { width: 100%; }
+.flashcard { border: 2px solid #9fbd92; border-radius: 12px; background: #fffefa; padding: 28px 22px; margin: 12px 0 16px; text-align: center; min-height: 220px; }
+.flashcard-front { font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 700; color: #173f34; margin-bottom: 10px; }
+.flashcard-answer { font-size: 1.6rem; font-weight: 700; color: #173f34; }
+.flashcard-back { border-top: 1px dashed #b9c7ba; margin-top: 16px; padding-top: 14px; }
+.flashcard-back p { margin: 6px 0; }
+.study-cards .primary { min-width: 140px; padding: 12px 22px; }

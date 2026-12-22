@@ -89,6 +89,7 @@ export default function App() {
   }
   /** Leave the study hub and open the place where a roadmap lesson is practised. */
   function openPractice(item: Practice) {
+    if (item.kind === 'cards') return; // Word cards open inside the study hub itself.
     setStudyOpen(false);
     if (item.kind === 'lesson') { setLessonStart(item.lesson); openLessons('lessons'); return; }
     if (item.kind === 'guide') { openGuide(item.chapter); return; }

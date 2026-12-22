@@ -1,5 +1,6 @@
 import type { GuideChapter, MachineScreen } from '../guide/chapters';
 import type { LessonId } from '../lessons/types';
+import type { VocabGroup } from './vocab';
 
 /**
  * The study plan follows the "CNC learning roadmap" (Stage 1, lessons 1.1–1.14, and an
@@ -17,23 +18,25 @@ export type StageOneId = typeof stageOneIds[number];
 export type Practice =
   | { kind: 'lesson'; lesson: LessonId }
   | { kind: 'screen'; screen: MachineScreen; mode?: 'JOG' | 'HANDLE' | 'MEMORY' | 'EDIT' }
-  | { kind: 'guide'; chapter: GuideChapter };
+  | { kind: 'guide'; chapter: GuideChapter }
+  /** Word cards inside the study hub, optionally one group of words. */
+  | { kind: 'cards'; group: VocabGroup };
 
 export const practice: Record<StageOneId, Practice[]> = {
-  '1.1': [],
-  '1.2': [{ kind: 'guide', chapter: 'safety' }],
-  '1.3': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'basics' }],
+  '1.1': [{ kind: 'cards', group: 'shop' }],
+  '1.2': [{ kind: 'guide', chapter: 'safety' }, { kind: 'cards', group: 'safety' }],
+  '1.3': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'basics' }, { kind: 'cards', group: 'machines' }, { kind: 'cards', group: 'tools' }],
   '1.4': [{ kind: 'screen', screen: 'POSITION', mode: 'JOG' }, { kind: 'guide', chapter: 'basics' }],
-  '1.5': [{ kind: 'screen', screen: 'WORK OFFSET' }, { kind: 'guide', chapter: 'setup' }],
-  '1.6': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'setup' }],
+  '1.5': [{ kind: 'screen', screen: 'WORK OFFSET' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'control' }],
+  '1.6': [{ kind: 'screen', screen: 'TOOL DATA' }, { kind: 'guide', chapter: 'setup' }, { kind: 'cards', group: 'setup' }],
   '1.7': [{ kind: 'screen', screen: 'PROGRAM', mode: 'EDIT' }, { kind: 'guide', chapter: 'gcode' }],
-  '1.8': [],
-  '1.9': [],
+  '1.8': [{ kind: 'cards', group: 'measuring' }],
+  '1.9': [{ kind: 'cards', group: 'measuring' }],
   '1.10': [],
-  '1.11': [{ kind: 'lesson', lesson: 'drill' }],
+  '1.11': [{ kind: 'lesson', lesson: 'drill' }, { kind: 'cards', group: 'cutting' }],
   '1.12': [{ kind: 'lesson', lesson: 'drill' }, { kind: 'guide', chapter: 'gcode' }],
-  '1.13': [{ kind: 'lesson', lesson: 'counterbore' }],
-  '1.14': [],
+  '1.13': [{ kind: 'lesson', lesson: 'counterbore' }, { kind: 'cards', group: 'drawings' }],
+  '1.14': [{ kind: 'cards', group: 'safety' }],
 };
 
 /** Calendar weeks from the roadmap. `lessons` are Stage 1 ids; later weeks are described in messages. */
@@ -47,9 +50,9 @@ export const weeks: { id: WeekId; start: string; lessons: StageOneId[]; practice
   { id: 'w5', start: '2027-01-11', lessons: ['1.11', '1.12'], practice: [{ kind: 'lesson', lesson: 'drill' }] },
   { id: 'w6', start: '2027-01-18', lessons: ['1.13', '1.14'], practice: [] },
   { id: 'w7', start: '2027-01-25', lessons: [], practice: [{ kind: 'screen', screen: 'PROGRAM', mode: 'MEMORY' }, { kind: 'guide', chapter: 'checking' }] },
-  { id: 'w8', start: '2027-02-01', lessons: [], practice: [{ kind: 'lesson', lesson: 'drill' }, { kind: 'guide', chapter: 'mazatrol' }] },
+  { id: 'w8', start: '2027-02-01', lessons: [], practice: [{ kind: 'lesson', lesson: 'drill' }, { kind: 'guide', chapter: 'mazatrol' }, { kind: 'cards', group: 'mazatrol' }] },
   { id: 'w9', start: '2027-02-08', lessons: [], practice: [{ kind: 'lesson', lesson: 'contour' }, { kind: 'lesson', lesson: 'pocket' }, { kind: 'lesson', lesson: 'combined' }] },
-  { id: 'w10', start: '2027-02-15', lessons: [], practice: [] },
+  { id: 'w10', start: '2027-02-15', lessons: [], practice: [{ kind: 'cards', group: 'materials' }, { kind: 'cards', group: 'quality' }] },
   { id: 'w11', start: '2027-02-22', lessons: [], practice: [] },
 ];
 

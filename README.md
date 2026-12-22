@@ -18,6 +18,7 @@ npm run preview         # Serve the production build
 ```
 
 - Open **Study hub** in the header for the CNC learning roadmap: today's date and days left until 1 March, this week's roadmap lessons, the next lesson to study, and all 14 Stage 1 lessons with a tick box and buttons that open the screen, mode, lesson or guide chapter where each one is practised. Lessons themselves are taught in the chat with Claude.
+- In the study hub, **Word cards** reviews the roadmap's 155 shop-floor words with spaced repetition (Got it: back in 1, 3, 7, 14, then 30 days; Again: back today; English → Japanese cards start once a word is in box 2). **Word list** searches those words and the simulator glossary in Japanese, romaji (accents optional) or English.
 - Open **Lessons** in the header. Choose a part and track, read the dimension table and hint, then edit the deliberately unfinished starter. **Run and check** starts with fresh default stock/tools without changing free practice. Try lesson 1: select **3 · FACE MILL**, change depth from 0.5 to **1**, regenerate tools, and check for **Pass**. Repeat on the EIA track with facing passes at Z−1.
 - Checks compare an independent target heightmap at **±0.1 mm Z**, hole positions/diameters/depths, completed pilot depth before tapping, tap pitch and alarms. Select a reported issue to highlight it on the goal drawing and 3D stock. The XY grid is **1 mm**; threads are validated from motion, not thread geometry. The contour goal is a 6 mm wide outside groove, not removal of all surrounding stock. Lesson 7 combines all earlier operations.
 - **Progress** keeps attempts, best and last results separately for all 14 lesson/track combinations. Drafts and progress persist in localStorage. **Export/Import progress JSON** backs up results only; importing merges best/latest results and takes the larger attempt count, so repeated imports are idempotent. Storage-blocked browsers retain only session data. Lesson checks run instantly; single-block practice remains in the simulator.
@@ -69,6 +70,7 @@ npm run preview         # 本番用ビルドの確認
 ```
 
 - ヘッダーの**学習ハブ**では学習ロードマップを確認できます。今日の日付と3月1日までの日数、今週のレッスン、次に学ぶレッスン、ステージ1の全14レッスン（チェック欄と、練習する画面・モード・レッスン・ガイド章を開くボタン付き）を表示します。レッスン自体はClaudeとのチャットで学びます。
+- 学習ハブの**単語カード**では、ロードマップの現場用語155語を間隔反復で復習します（覚えていた：1・3・7・14・30日後、もう一度：今日中。箱2に達した単語は英語→日本語のカードも追加）。**用語検索**では、その155語とシミュレーターの用語集を日本語・ローマ字（長音記号なしでも可）・英語で検索できます。
 - ヘッダーの**レッスン**で課題と形式を選び、寸法表・ヒントを読んで未完成の開始プログラムを編集します。**実行・採点**は毎回標準工具・新品素材から開始し、自由練習の内容を保持します。課題1では**3 · FACE MILL**の深さ0.5を**1**に変更し、工具を再展開して**合格**を確認。EIAでも面削りのパスをZ−1にして挑戦します。
 - 独立した目標高さマップと**Z±0.1 mm**で比較し、穴位置・径・深さ、タップ前の下穴深さ、ねじピッチ、アラームも確認します。指摘を選ぶと目標図・3D素材に位置を表示します。XY格子は**1 mm**で、ねじ山形状ではなく指令動作を検証します。外周の目標は幅6 mmの周囲溝で、外側全面の除去ではありません。課題7はそれまでの加工を組み合わせます。
 - **学習進捗**は全14組の課題・形式ごとに挑戦回数・最高成績・前回結果を保持します。編集中プログラムと進捗はlocalStorageに保存。**進捗JSON入出力**は成績のみをバックアップし、最高成績・最新結果と大きい方の回数を統合します。再読込でも重複加算しません。保存不可のブラウザーはセッション中のみ保持。レッスン採点は即時計算で、SINGLE BLOCKの練習はシミュレーターで行います。
