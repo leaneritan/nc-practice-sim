@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { check, drillIds, makeQuestion, makeRound, readNumber } from './drills';
+import { check, drillIds, generalTolerance, makeQuestion, makeRound, readNumber } from './drills';
 import { drillsEn, drillsJa } from './drillMessages';
 import { machineToWork } from '../nc/coordinates';
 
@@ -21,7 +21,7 @@ describe('drills', () => {
     for (const id of drillIds) {
       const round = makeRound(id, 42);
       expect(round).toHaveLength(5);
-      expect(new Set(round.map(q => q.variant)).size).toBeGreaterThan(1);
+      if (!['thermal', 'codes'].includes(id)) expect(new Set(round.map(q => q.variant)).size).toBeGreaterThan(1);
     }
   });
   it('uses the simulator coordinate rule for machine positions', () => {
@@ -57,5 +57,32 @@ describe('drills', () => {
     const wrongChoice = q.choices.find(c => c !== q.correct)!;
     expect(check(q, right, wrongChoice)).toMatchObject({ correct: false, choice: false });
     expect(check(q, Object.fromEntries(q.fields.map(f => [f.id, String(f.answer + 1)])), q.correct).correct).toBe(false);
+  });
+  it('uses the JIS B 0405 general tolerance table, upper limits included', () => {
+    expect(generalTolerance(25, 'm')).toBe(0.2);
+    expect(generalTolerance(30, 'm')).toBe(0.2);
+    expect(generalTolerance(30.5, 'm')).toBe(0.3);
+    expect(generalTolerance(150, 'f')).toBe(0.2);
+    expect(generalTolerance(2, 'v')).toBeNull();
+    expect(generalTolerance(3000, 'f')).toBeNull();
+    for (let seed = 1; seed < 300; seed++) {
+      const q = makeQuestion('tolerance', seed);
+      if (q.variant === 'judge') expect(q.correct).toBe(Math.abs(q.p.measured! - q.p.size!) <= generalTolerance(q.p.size!, (['f', 'm', 'c', 'v'] as const)[q.p.c!]!)! + 1e-9 ? 'pass' : 'fail');
+    }
+  });
+  it('computes speeds and feeds with the standard formulas', () => {
+    for (let seed = 1; seed < 300; seed++) {
+      const q = makeQuestion('speeds', seed), f = q.fields[0]!;
+      if (q.variant === 'rpm') expect(Math.abs(f.answer - q.p.vc! * 1000 / (Math.PI * q.p.d!))).toBeLessThan(1);
+      if (q.variant === 'tap') expect(f.answer).toBeCloseTo(q.p.s! * q.p.pitch!, 6);
+      if (q.variant === 'mazatrol') expect(f.answer).toBeCloseTo(q.p.n! * q.p.fr!, 6);
+    }
+  });
+  it('reads calipers and micrometers', () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const q = makeQuestion('measure', seed);
+      if (q.variant === 'caliper') expect(q.fields[0]!.answer).toBeCloseTo(q.p.main! + q.p.line! * 0.05, 6);
+      if (q.variant === 'micrometer') expect(q.fields[0]!.answer).toBeCloseTo(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01, 6);
+    }
   });
 });

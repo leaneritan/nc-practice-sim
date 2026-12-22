@@ -7,11 +7,11 @@
  * Real controls agree on the ideas; the sign of offset entries can differ between controls,
  * so the shop's own sheet always wins.
  */
-export const drillIds = ['axes', 'zeros', 'offsets', 'absinc'] as const;
+export const drillIds = ['axes', 'zeros', 'offsets', 'absinc', 'measure', 'thermal', 'speeds', 'codes', 'tolerance'] as const;
 export type DrillId = typeof drillIds[number];
 
 /** A number to type, checked within a tolerance. */
-export interface NumberField { id: string; answer: number; tolerance: number; unit: 'mm' | 'um' | 'none' }
+export interface NumberField { id: string; answer: number; tolerance: number; unit: 'mm' | 'um' | 'none' | 'rpm' | 'mmmin' | 'mmin' }
 export interface Question {
   drill: DrillId;
   /** Which kind of question inside the drill; the text for it lives in messages. */
@@ -134,7 +134,115 @@ function absinc(seed: number): Question {
   return q('absinc', 'micron', seed, { value }, [{ id: 'um', answer: round(value * 1000), tolerance: 1e-6, unit: 'um' }]);
 }
 
-const generators: Record<DrillId, (seed: number) => Question> = { axes, zeros, offsets, absinc };
+/** 1.8 and 1.9: reading a 0.05 mm vernier caliper and a 0.01 mm micrometer, and which reading to keep. */
+function measure(seed: number): Question {
+  const r = random(seed);
+  const variant = pick(r, ['caliper', 'micrometer', 'which'] as const);
+  if (variant === 'caliper') {
+    const main = int(r, 3, 120), line = int(r, 1, 19);
+    return q('measure', variant, seed, { main, line }, [mm('reading', main + line * 0.05, 0.0001)]);
+  }
+  if (variant === 'micrometer') {
+    const sleeve = int(r, 0, 24), half = r() < 0.5 ? 1 : 0, thimble = int(r, 0, 49);
+    return q('measure', variant, seed, { sleeve, half, thimble }, [mm('reading', sleeve + half * 0.5 + thimble * 0.01, 0.0001)]);
+  }
+  // 0 inside diameter (bore) → maximum; 1 groove width → minimum; 2 depth → minimum (Mitutoyo quick guide, via the roadmap)
+  const what = int(r, 0, 2);
+  return q('measure', variant, seed, { what }, [], ['max', 'min'], what === 0 ? 'max' : 'min');
+}
+
+/** 1.10 Thermal growth: ΔL = L × α × ΔT. α is approximate: aluminium 23, steel 11.5 (× 10⁻⁶ per °C). */
+export const expansion = { aluminium: 23e-6, steel: 11.5e-6 } as const;
+function thermal(seed: number): Question {
+  const r = random(seed);
+  const steel = r() < 0.3, length = pick(r, [100, 200, 300, 500, 1000, 2000, 3000]), delta = int(r, 2, 8);
+  const growth = length * (steel ? expansion.steel : expansion.aluminium) * delta;
+  return q('thermal', steel ? 'steel' : 'aluminium', seed, { length, delta }, [mm('growth', round(growth, 4), Math.max(0.002, growth * 0.03))]);
+}
+
+/** 1.11 Speeds and feeds by hand (Sandvik formulas) and the feeds this simulator writes in G-code. */
+function speeds(seed: number): Question {
+  const r = random(seed);
+  const variant = pick(r, ['rpm', 'vc', 'feed', 'mazatrol', 'tap'] as const);
+  const within = (v: number, share = 0.02) => Math.max(1, Math.abs(v) * share);
+  if (variant === 'rpm') {
+    const d = pick(r, [3, 4, 5, 6, 8, 10, 12, 16, 20]), vc = pick(r, [80, 100, 150, 200, 250, 300]);
+    const n = vc * 1000 / (Math.PI * d);
+    return q('speeds', variant, seed, { d, vc }, [{ id: 'n', answer: Math.round(n), tolerance: within(n), unit: 'rpm' }]);
+  }
+  if (variant === 'vc') {
+    const d = pick(r, [6, 8, 10, 12, 16, 20, 50]), n = pick(r, [1000, 2000, 3000, 4000, 5000, 6000, 8000]);
+    const vc = Math.PI * d * n / 1000;
+    return q('speeds', variant, seed, { d, n }, [{ id: 'vc', answer: Math.round(vc), tolerance: within(vc), unit: 'mmin' }]);
+  }
+  if (variant === 'feed') {
+    const fz = pick(r, [0.02, 0.03, 0.04, 0.05, 0.08, 0.1]), z = pick(r, [2, 3, 4]), n = pick(r, [3000, 4000, 5000, 6000, 8000, 10000]);
+    const vf = fz * z * n;
+    return q('speeds', variant, seed, { fz, z, n }, [{ id: 'vf', answer: Math.round(vf), tolerance: within(vf, 0.01), unit: 'mmmin' }]);
+  }
+  if (variant === 'mazatrol') {
+    // Mazatrol FR is mm per revolution; the generated G-code uses G94, so F = rpm × FR.
+    const fr = pick(r, [0.05, 0.08, 0.1, 0.12, 0.15, 0.2]), n = pick(r, [2000, 3000, 4000, 5000, 6000, 8000]);
+    return q('speeds', variant, seed, { fr, n }, [{ id: 'f', answer: round(fr * n), tolerance: 0.5, unit: 'mmmin' }]);
+  }
+  // Tapping with G84: F = S × pitch (coarse pitches M3 0.5 … M12 1.75).
+  const [size, pitch] = pick(r, [[3, 0.5], [4, 0.7], [5, 0.8], [6, 1], [8, 1.25], [10, 1.5], [12, 1.75]] as const), s = pick(r, [200, 300, 400, 500, 600]);
+  return q('speeds', 'tap', seed, { size, pitch, s }, [{ id: 'f', answer: round(s * pitch), tolerance: 0.5, unit: 'mmmin' }]);
+}
+
+/** 1.12 Core G and M codes (meanings as used on Fanuc-style EIA/ISO controls and in this simulator). */
+export const codeIds = ['G00', 'G01', 'G02', 'G03', 'G17', 'G28', 'G40', 'G41', 'G42', 'G43', 'G49', 'G54', 'G80', 'G81', 'G82', 'G83', 'G84', 'G90', 'G91', 'G94', 'M00', 'M01', 'M03', 'M04', 'M05', 'M06', 'M08', 'M09', 'M30'] as const;
+export type CodeId = typeof codeIds[number];
+function codes(seed: number): Question {
+  const r = random(seed);
+  const answer = pick(r, codeIds);
+  const options = new Set<string>([answer]);
+  // Distractors from the same letter first, so M codes compete with M codes.
+  while (options.size < 4) options.add(pick(r, codeIds.filter(c => c[0] === answer[0] || r() < 0.2)));
+  const choices = [...options].sort(() => r() - 0.5);
+  return q('codes', r() < 0.5 ? 'meaning' : 'code', seed, {}, [], choices, answer);
+}
+
+/**
+ * 1.13 General tolerances, JIS B 0405 (same values as ISO 2768-1), linear sizes.
+ * Ranges: 0.5–3, over 3–6, over 6–30, over 30–120, over 120–400, over 400–1000, over 1000–2000, over 2000–4000 mm.
+ */
+export const toleranceRanges = [3, 6, 30, 120, 400, 1000, 2000, 4000] as const;
+export const toleranceTable = {
+  f: [0.05, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, null],
+  m: [0.1, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2, 2],
+  c: [0.2, 0.3, 0.5, 0.8, 1.2, 2, 3, 4],
+  v: [null, 0.5, 1, 1.5, 2.5, 4, 6, 8],
+} as const;
+export type ToleranceClass = keyof typeof toleranceTable;
+/** The ± value for a size and class, or null where the standard gives none. */
+export function generalTolerance(size: number, cls: ToleranceClass): number | null {
+  if (size < 0.5 || size > 4000) return null;
+  const index = toleranceRanges.findIndex(limit => size <= limit);
+  return toleranceTable[cls][index] ?? null;
+}
+const classes = ['f', 'm', 'c', 'v'] as const;
+function tolerance(seed: number): Question {
+  const r = random(seed);
+  const variant = pick(r, ['range', 'plusminus', 'judge', 'notation'] as const);
+  if (variant === 'notation') {
+    // 0 φ20, 1 R5, 2 C0.5, 3 M6, 4 6キリ, 5 11ザグリ深さ6.5
+    const mark = int(r, 0, 5);
+    return q('tolerance', variant, seed, { mark }, [], ['diameter', 'radius', 'chamfer', 'thread', 'drill', 'counterbore'], ['diameter', 'radius', 'chamfer', 'thread', 'drill', 'counterbore'][mark]!);
+  }
+  const cls = pick(r, ['f', 'm', 'm', 'c'] as const);
+  const size = pick(r, [4, 8, 12, 15, 20, 25, 30, 40, 45, 60, 80, 100, 120, 150, 200, 250, 350, 500]);
+  const plus = generalTolerance(size, cls)!;
+  const c = classes.indexOf(cls);
+  if (variant === 'range') return q('tolerance', variant, seed, { size, c }, [mm('min', size - plus), mm('max', size + plus)]);
+  if (variant === 'plusminus') return q('tolerance', variant, seed, { size, c }, [mm('plus', plus)]);
+  // judge: a measured size just inside or just outside the limit
+  const inside = r() < 0.5, off = inside ? plus - pick(r, [0.01, 0.02, 0.05]) * (plus > 0.1 ? 1 : 0.2) : plus + pick(r, [0.01, 0.02, 0.05]);
+  const measured = round(size + (r() < 0.5 ? off : -off));
+  return q('tolerance', variant, seed, { size, c, measured }, [], ['pass', 'fail'], Math.abs(measured - size) <= plus + 1e-9 ? 'pass' : 'fail');
+}
+
+const generators: Record<DrillId, (seed: number) => Question> = { axes, zeros, offsets, absinc, measure, thermal, speeds, codes, tolerance };
 export function makeQuestion(drill: DrillId, seed: number): Question { return generators[drill](seed); }
 /** A round of questions with different variants where possible. */
 export function makeRound(drill: DrillId, seed: number, size = 5): Question[] {
@@ -144,6 +252,8 @@ export function makeRound(drill: DrillId, seed: number, size = 5): Question[] {
     const repeats = out.filter(o => o.variant === question.variant).length;
     if (repeats < Math.ceil(size / 4)) out.push(question);
   }
+  // Drills with only one or two kinds of question fill the rest without the variety rule.
+  for (let i = 0; out.length < size; i++) out.push(makeQuestion(drill, (seed + 104729 + i * 7919) >>> 0));
   return out;
 }
 

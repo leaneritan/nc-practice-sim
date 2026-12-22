@@ -37,6 +37,7 @@ function Session({ drill, onDone }: { drill: DrillId; onDone: () => void }) {
     </section>;
   }
   if (!question) return null;
+  const label = (id: string) => text.choice?.(question, id) ?? d.choices[id as keyof typeof d.choices] ?? id;
   const ready = question.fields.every(f => (typed[f.id] ?? '').trim()) && (question.correct === null || chosen !== null);
   function submit() {
     if (!question || !ready) return;
@@ -52,7 +53,7 @@ function Session({ drill, onDone }: { drill: DrillId; onDone: () => void }) {
       {question.correct !== null && <fieldset className="drill-choices" disabled={!!answered}>
         <legend>{d.chooseOne}</legend>
         {question.choices.map(id => <label key={id} className={answered && id === question.correct ? 'right' : answered && id === chosen ? 'wrong' : undefined}>
-          <input type="radio" name="choice" value={id} checked={chosen === id} onChange={() => setChosen(id)} />{d.choices[id as keyof typeof d.choices] ?? id}</label>)}
+          <input type="radio" name="choice" value={id} checked={chosen === id} onChange={() => setChosen(id)} />{label(id)}</label>)}
       </fieldset>}
       {question.fields.length > 0 && <div className="drill-fields">{question.fields.map(f => <label key={f.id}>
         <span>{text.field(question, f.id)}</span>
@@ -68,7 +69,7 @@ function Session({ drill, onDone }: { drill: DrillId; onDone: () => void }) {
     </form>
     {answered && <div className={answered.result.correct ? 'drill-result right' : 'drill-result wrong'} role="status">
       <strong>{answered.result.correct ? d.correct : d.wrong}</strong>
-      {question.correct !== null && !answered.result.choice && <p>{d.answer}: {d.choices[question.correct as keyof typeof d.choices]}</p>}
+      {question.correct !== null && !answered.result.choice && <p>{d.answer}: {label(question.correct)}</p>}
       <p>{text.explain(question)}</p>
       <button className="primary" onClick={() => { setIndex(index + 1); reset(); }}>{index + 1 < round.length ? d.next : d.finish}</button>
     </div>}

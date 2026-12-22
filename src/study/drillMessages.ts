@@ -1,4 +1,5 @@
-import type { DrillId, Question } from './drills';
+import { toleranceTable } from './drills';
+import type { CodeId, DrillId, Question } from './drills';
 
 /** Numbers in questions: real minus sign, no trailing zeros. */
 export const fmt = (n: number) => String(Number(n.toFixed(3))).replace('-', '−');
@@ -8,8 +9,29 @@ export interface DrillText {
   prompt: (q: Question) => string;
   field: (q: Question, id: string) => string;
   explain: (q: Question) => string;
+  /** Text for a choice when it depends on the question (G/M codes); otherwise the shared choice text is used. */
+  choice?: (q: Question, id: string) => string;
 }
-type Choices = Record<'+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z' | 'deep' | 'shallow' | 'larger' | 'smaller', string>;
+type Choices = Record<'+X' | '-X' | '+Y' | '-Y' | '+Z' | '-Z' | 'deep' | 'shallow' | 'larger' | 'smaller' | 'max' | 'min' | 'pass' | 'fail'
+  | 'diameter' | 'radius' | 'chamfer' | 'thread' | 'drill' | 'counterbore', string>;
+const cls = (q: Question) => (['f', 'm', 'c', 'v'] as const)[q.p.c!]!;
+const marks = ['φ20', 'R5', 'C0.5', 'M6', '6キリ', '11ザグリ深さ6.5'];
+const codeEn: Record<CodeId, string> = {
+  G00: 'Rapid positioning', G01: 'Straight-line cutting feed', G02: 'Arc, clockwise', G03: 'Arc, counter-clockwise', G17: 'XY plane',
+  G28: 'Return to machine home (reference point)', G40: 'Cutter radius compensation off', G41: 'Cutter radius compensation, left', G42: 'Cutter radius compensation, right',
+  G43: 'Tool length offset on (with H)', G49: 'Tool length offset off', G54: 'Work coordinate system 1', G80: 'Cancel canned cycle', G81: 'Drilling cycle',
+  G82: 'Drilling with a pause at the bottom (spot, counterbore)', G83: 'Peck drilling (deep holes)', G84: 'Tapping cycle', G90: 'Absolute positions', G91: 'Incremental moves',
+  G94: 'Feed per minute (mm/min)', M00: 'Program stop', M01: 'Optional stop', M03: 'Spindle on, clockwise', M04: 'Spindle on, counter-clockwise', M05: 'Spindle stop',
+  M06: 'Tool change', M08: 'Coolant on', M09: 'Coolant off', M30: 'Program end and rewind',
+};
+const codeJa: Record<CodeId, string> = {
+  G00: '早送り位置決め', G01: '直線補間（切削送り）', G02: '円弧補間（時計回り）', G03: '円弧補間（反時計回り）', G17: 'XY平面選択',
+  G28: '原点復帰（機械原点へ戻る）', G40: '工具径補正キャンセル', G41: '工具径補正（左）', G42: '工具径補正（右）',
+  G43: '工具長補正（Hで指定）', G49: '工具長補正キャンセル', G54: 'ワーク座標系1', G80: '固定サイクルキャンセル', G81: 'ドリルサイクル',
+  G82: '穴底で一時停止するドリルサイクル（スポット・座ぐり）', G83: '深穴あけサイクル（ペック）', G84: 'タッピングサイクル', G90: '絶対値指令', G91: '増分値指令',
+  G94: '毎分送り（mm/min）', M00: 'プログラムストップ', M01: 'オプショナルストップ', M03: '主軸正転', M04: '主軸逆転', M05: '主軸停止',
+  M06: '工具交換', M08: 'クーラントON', M09: 'クーラントOFF', M30: 'プログラム終了・頭出し',
+};
 
 const tableDirEn = ['to the left', 'to the right', 'toward you', 'away from you'];
 const headDirEn = ['up', 'down', 'toward the back (away from you)', 'toward you'];
@@ -65,6 +87,58 @@ const en: Record<DrillId, DrillText> = {
       : q.variant === 'where' ? `Add the moves to the start: X ${fmt(q.p.x0!)} + (${fmt(q.p.dx!)}) = ${fmt(q.p.x0! + q.p.dx!)}, Y ${fmt(q.p.y0!)} + (${fmt(q.p.dy!)}) = ${fmt(q.p.y0! + q.p.dy!)}.`
       : q.variant === 'decimal' ? (q.p.point ? `With the point, the number is in mm: ${q.p.n} mm.` : `Without the point the control counts in 0.001 mm: ${q.p.n} × 0.001 = ${fmt(q.p.n! / 1000)} mm. A missing point is a classic crash or scrap cause.`)
       : `1 mm = 1000 µm, so ${fmt(q.p.value!)} mm = ${fmt(q.p.value! * 1000)} µm. The shop works at 0.01 mm (10 µm) and finer.`,
+  },
+  measure: {
+    title: 'Reading a caliper and a micrometer', lesson: '1.8–1.9',
+    intro: 'Caliper (0.05 mm): main scale + the vernier line that lines up × 0.05. Micrometer (0.01 mm): sleeve mm + 0.5 if the half line shows + thimble × 0.01. Use the ratchet on a micrometer.',
+    prompt: q => q.variant === 'caliper' ? `On a 0.05 mm caliper, the vernier zero is just past ${q.p.main} mm on the main scale, and vernier line ${q.p.line} lines up with a main-scale line. What is the reading?`
+      : q.variant === 'micrometer' ? `On a micrometer the sleeve shows ${q.p.sleeve} mm, the half-millimetre line is ${q.p.half ? 'visible' : 'not visible'}, and the thimble reads ${q.p.thimble}. What is the reading?`
+      : `You measure ${['an inside diameter (bore)', 'a groove width', 'a depth'][q.p.what!]} with a caliper while rocking it slightly. Which reading do you keep?`,
+    field: () => 'mm',
+    explain: q => q.variant === 'caliper' ? `${q.p.main} + ${q.p.line} × 0.05 = ${fmt(q.p.main! + q.p.line! * 0.05)} mm. Read the vernier straight on to avoid parallax.`
+      : q.variant === 'micrometer' ? `${q.p.sleeve}${q.p.half ? ' + 0.5' : ''} + ${q.p.thimble} × 0.01 = ${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm. Check zero first and hold the frame by the insulator.`
+      : q.p.what === 0 ? 'For a bore, the largest reading is the true diameter; any tilt makes it read smaller.' : 'For a groove width or a depth, the smallest reading is the true size; any tilt makes it read larger.',
+  },
+  thermal: {
+    title: 'Growth with temperature', lesson: '1.10',
+    intro: 'Parts are measured at 20 °C. Growth = length × α × temperature difference. α is about 23 × 10⁻⁶ per °C for aluminium and about 11.5 × 10⁻⁶ for steel (approximate values).',
+    prompt: q => `A ${q.p.length} mm ${q.variant === 'steel' ? 'steel' : 'aluminium'} part is ${q.p.delta} °C warmer than 20 °C. About how much longer is it, in mm?`,
+    field: () => 'mm',
+    explain: q => `${q.p.length} × ${q.variant === 'steel' ? '11.5' : '23'} × 10⁻⁶ × ${q.p.delta} ≈ ${fmt(q.p.length! * (q.variant === 'steel' ? 11.5e-6 : 23e-6) * q.p.delta!)} mm. A warm long part can look out of tolerance.`,
+  },
+  speeds: {
+    title: 'Speeds and feeds', lesson: '1.11',
+    intro: 'n = vc × 1000 ÷ (π × D). vc = π × D × n ÷ 1000. Table feed vf = fz × flutes × n. A Mazatrol FR is mm per revolution, so F (mm/min) = n × FR. A G84 tap: F = S × pitch. Answers within 2% count.',
+    prompt: q => q.variant === 'rpm' ? `Cutting speed ${q.p.vc} m/min with a Ø${q.p.d} mm tool. What spindle speed n (min⁻¹)?`
+      : q.variant === 'vc' ? `A Ø${q.p.d} mm tool turns at ${q.p.n} min⁻¹. What is the cutting speed vc (m/min)?`
+      : q.variant === 'feed' ? `An end mill with ${q.p.z} flutes at ${q.p.n} min⁻¹, feed per tooth ${fmt(q.p.fz!)} mm. What table feed vf (mm/min)?`
+      : q.variant === 'mazatrol' ? `A Mazatrol tool sequence has FR ${fmt(q.p.fr!)} (mm/rev) at ${q.p.n} min⁻¹. What F (mm/min) appears in View as G-code?`
+      : `You tap M${q.p.size} (pitch ${fmt(q.p.pitch!)} mm) with G84 at S${q.p.s}. What F (mm/min)?`,
+    field: q => ({ rpm: 'n (min⁻¹)', vc: 'vc (m/min)', feed: 'vf (mm/min)', mazatrol: 'F (mm/min)', tap: 'F (mm/min)' } as Record<string, string>)[q.variant]!,
+    explain: q => q.variant === 'rpm' ? `${q.p.vc} × 1000 ÷ (π × ${q.p.d}) ≈ ${Math.round(q.p.vc! * 1000 / (Math.PI * q.p.d!))} min⁻¹.`
+      : q.variant === 'vc' ? `π × ${q.p.d} × ${q.p.n} ÷ 1000 ≈ ${Math.round(Math.PI * q.p.d! * q.p.n! / 1000)} m/min.`
+      : q.variant === 'feed' ? `${fmt(q.p.fz!)} × ${q.p.z} × ${q.p.n} = ${fmt(q.p.fz! * q.p.z! * q.p.n!)} mm/min.`
+      : q.variant === 'mazatrol' ? `${q.p.n} × ${fmt(q.p.fr!)} = ${fmt(q.p.n! * q.p.fr!)} mm/min. The control turns feed per revolution into feed per minute.`
+      : `${q.p.s} × ${fmt(q.p.pitch!)} = ${fmt(q.p.s! * q.p.pitch!)} mm/min. One turn = one pitch, or the tap breaks or strips the thread.`,
+  },
+  codes: {
+    title: 'G and M codes', lesson: '1.12',
+    intro: 'Learn the core codes until you can say them without thinking. Meanings are for Fanuc-style EIA/ISO controls, as in this simulator.',
+    prompt: q => q.variant === 'meaning' ? `What does ${q.correct} do?` : `Which code means: “${codeEn[q.correct as CodeId]}”?`,
+    field: () => '',
+    choice: (q, id) => q.variant === 'meaning' ? codeEn[id as CodeId] : id,
+    explain: q => `${q.correct}: ${codeEn[q.correct as CodeId]}.`,
+  },
+  tolerance: {
+    title: 'General tolerances and drawing marks', lesson: '1.13',
+    intro: 'A size with no tolerance uses the general tolerance named on the drawing (JIS B 0405, same as ISO 2768-1). Class m for 6–30 mm is ±0.2, for 30–120 mm ±0.3. Ranges include their upper limit: 30 belongs to "over 6 up to 30".',
+    prompt: q => q.variant === 'notation' ? `On a Japanese drawing, what does “${marks[q.p.mark!]}” mean?`
+      : q.variant === 'range' ? `A ${q.p.size} mm size has no tolerance written. The drawing says JIS B 0405-${cls(q)}. What are the smallest and largest acceptable sizes?`
+      : q.variant === 'plusminus' ? `JIS B 0405 class ${cls(q)}: what is the ± tolerance for a ${q.p.size} mm size?`
+      : `A ${q.p.size} mm size, general tolerance class ${cls(q)}. You measure ${fmt(q.p.measured!)} mm. Pass or fail?`,
+    field: (_q, id) => ({ min: 'Smallest (mm)', max: 'Largest (mm)', plus: '± (mm)' } as Record<string, string>)[id] ?? id,
+    explain: q => q.variant === 'notation' ? ['φ20 is a 20 mm diameter.', 'R5 is a 5 mm radius.', 'C0.5 is a 0.5 mm × 45° chamfer.', 'M6 is a metric thread, 6 mm, coarse pitch 1.0 unless written.', '6キリ (roku kiri) is a Ø6 drilled hole, through.', '11ザグリ深さ6.5 is a Ø11 counterbore, 6.5 mm deep.'][q.p.mark!]!
+      : `Class ${cls(q)} at ${q.p.size} mm is ±${fmt(toleranceTable[cls(q)][[3, 6, 30, 120, 400, 1000, 2000, 4000].findIndex(l => q.p.size! <= l)]!)} mm` + (q.variant === 'judge' ? `, so ${fmt(q.p.measured!)} is ${q.correct === 'pass' ? 'inside: pass' : 'outside: fail'}.` : '.') + ' Confirm the class in the title block of each drawing.',
   },
 };
 
@@ -122,10 +196,64 @@ const ja: Record<DrillId, DrillText> = {
       : q.variant === 'decimal' ? (q.p.point ? `小数点があればmm単位です：${q.p.n} mm。` : `小数点がないと0.001 mm単位で数えます：${q.p.n}×0.001＝${fmt(q.p.n! / 1000)} mm。小数点忘れは衝突や不良の典型的な原因です。`)
       : `1 mm＝1000 µmなので、${fmt(q.p.value!)} mm＝${fmt(q.p.value! * 1000)} µm。工場では0.01 mm（10 µm）以下の精度で仕事をします。`,
   },
+  measure: {
+    title: 'ノギス（nogisu）とマイクロメータ（maikurometa）の読み方', lesson: '1.8–1.9',
+    intro: 'ノギス（0.05 mm）：本尺の目盛り＋一致したバーニヤ目盛り×0.05。マイクロメータ（0.01 mm）：スリーブのmm＋半目盛りが見えれば0.5＋シンブル×0.01。マイクロメータはラチェットを使います。',
+    prompt: q => q.variant === 'caliper' ? `0.05 mmのノギスで、バーニヤの0は本尺の${q.p.main} mmを少し過ぎ、バーニヤの${q.p.line}番目の線が本尺の線と一致しています。読みは？`
+      : q.variant === 'micrometer' ? `マイクロメータのスリーブは${q.p.sleeve} mm、0.5 mmの線は${q.p.half ? '見えています' : '見えていません'}。シンブルは${q.p.thimble}です。読みは？`
+      : `ノギスを少し揺らしながら${['内径（穴）', '溝幅', '深さ'][q.p.what!]}を測ります。どの読みを採りますか。`,
+    field: () => 'mm',
+    explain: q => q.variant === 'caliper' ? `${q.p.main}＋${q.p.line}×0.05＝${fmt(q.p.main! + q.p.line! * 0.05)} mm。視差を防ぐため、目盛りは正面から読みます。`
+      : q.variant === 'micrometer' ? `${q.p.sleeve}${q.p.half ? '＋0.5' : ''}＋${q.p.thimble}×0.01＝${fmt(q.p.sleeve! + q.p.half! * 0.5 + q.p.thimble! * 0.01)} mm。最初に0点を確認し、防熱カバーを持ちます。`
+      : q.p.what === 0 ? '穴は最大値が本当の径です。傾くと小さく読めます。' : '溝幅や深さは最小値が本当の寸法です。傾くと大きく読めます。',
+  },
+  thermal: {
+    title: '温度による伸び', lesson: '1.10',
+    intro: '部品は20 °Cで測ります。伸び＝長さ×α×温度差。αはアルミで約23×10⁻⁶／°C、鋼で約11.5×10⁻⁶（概算値）です。',
+    prompt: q => `${q.p.length} mmの${q.variant === 'steel' ? '鋼' : 'アルミ'}部品が20 °Cより${q.p.delta} °C高い温度です。約何mm長くなっていますか。`,
+    field: () => 'mm',
+    explain: q => `${q.p.length}×${q.variant === 'steel' ? '11.5' : '23'}×10⁻⁶×${q.p.delta}≈${fmt(q.p.length! * (q.variant === 'steel' ? 11.5e-6 : 23e-6) * q.p.delta!)} mm。温かい長い部品は公差外に見えることがあります。`,
+  },
+  speeds: {
+    title: '切削条件の計算', lesson: '1.11',
+    intro: 'n＝vc×1000÷(π×D)、vc＝π×D×n÷1000、テーブル送りvf＝fz×刃数×n。MazatrolのFRは1回転あたりのmmなので、F（mm/min）＝n×FR。G84のタップはF＝S×ピッチ。2%以内なら正解です。',
+    prompt: q => q.variant === 'rpm' ? `切削速度${q.p.vc} m/min、工具径Ø${q.p.d} mm。回転数n（min⁻¹）は？`
+      : q.variant === 'vc' ? `Ø${q.p.d} mmの工具が${q.p.n} min⁻¹で回っています。切削速度vc（m/min）は？`
+      : q.variant === 'feed' ? `${q.p.z}枚刃のエンドミル、${q.p.n} min⁻¹、1刃当たりの送り${fmt(q.p.fz!)} mm。テーブル送りvf（mm/min）は？`
+      : q.variant === 'mazatrol' ? `Mazatrolのツールシーケンスで、FR ${fmt(q.p.fr!)}（mm/rev）、${q.p.n} min⁻¹です。「Gコードで表示」に出るF（mm/min）は？`
+      : `M${q.p.size}（ピッチ${fmt(q.p.pitch!)} mm）をG84、S${q.p.s}でタップ加工します。F（mm/min）は？`,
+    field: q => ({ rpm: 'n（min⁻¹）', vc: 'vc（m/min）', feed: 'vf（mm/min）', mazatrol: 'F（mm/min）', tap: 'F（mm/min）' } as Record<string, string>)[q.variant]!,
+    explain: q => q.variant === 'rpm' ? `${q.p.vc}×1000÷(π×${q.p.d})≈${Math.round(q.p.vc! * 1000 / (Math.PI * q.p.d!))} min⁻¹。`
+      : q.variant === 'vc' ? `π×${q.p.d}×${q.p.n}÷1000≈${Math.round(Math.PI * q.p.d! * q.p.n! / 1000)} m/min。`
+      : q.variant === 'feed' ? `${fmt(q.p.fz!)}×${q.p.z}×${q.p.n}＝${fmt(q.p.fz! * q.p.z! * q.p.n!)} mm/min。`
+      : q.variant === 'mazatrol' ? `${q.p.n}×${fmt(q.p.fr!)}＝${fmt(q.p.n! * q.p.fr!)} mm/min。制御装置が毎回転送りを毎分送りに直します。`
+      : `${q.p.s}×${fmt(q.p.pitch!)}＝${fmt(q.p.s! * q.p.pitch!)} mm/min。1回転で1ピッチ進まないと、タップが折れたりねじ山がつぶれたりします。`,
+  },
+  codes: {
+    title: 'GコードとMコード', lesson: '1.12',
+    intro: '基本のコードは、考えずに言えるまで覚えます。意味はこのシミュレーターと同じFanuc系のEIA/ISOの場合です。',
+    prompt: q => q.variant === 'meaning' ? `${q.correct}は何をしますか。` : `「${codeJa[q.correct as CodeId]}」はどのコードですか。`,
+    field: () => '',
+    choice: (q, id) => q.variant === 'meaning' ? codeJa[id as CodeId] : id,
+    explain: q => `${q.correct}：${codeJa[q.correct as CodeId]}。`,
+  },
+  tolerance: {
+    title: '普通公差（futsū kōsa）と図面の記号', lesson: '1.13',
+    intro: '公差の書いていない寸法は、図面に書かれた普通公差（JIS B 0405、ISO 2768-1と同じ値）に従います。中級（m）は6〜30 mmで±0.2、30〜120 mmで±0.3。区分は上限を含みます：30は「6を超え30以下」です。',
+    prompt: q => q.variant === 'notation' ? `日本の図面の「${marks[q.p.mark!]}」の意味は？`
+      : q.variant === 'range' ? `${q.p.size} mmの寸法に公差がありません。図面にはJIS B 0405-${cls(q)}とあります。許される最小と最大は？`
+      : q.variant === 'plusminus' ? `JIS B 0405の${cls(q)}級：${q.p.size} mmの寸法の±公差は？`
+      : `${q.p.size} mmの寸法、普通公差${cls(q)}級。測定値は${fmt(q.p.measured!)} mmです。合格ですか、不合格ですか。`,
+    field: (_q, id) => ({ min: '最小（mm）', max: '最大（mm）', plus: '±（mm）' } as Record<string, string>)[id] ?? id,
+    explain: q => q.variant === 'notation' ? ['φ20は直径20 mmです。', 'R5は半径5 mmです。', 'C0.5は0.5 mm×45°の面取りです。', 'M6はメートルねじ6 mm、書いていなければ並目ピッチ1.0です。', '6キリ（roku kiri）はØ6のドリル穴、貫通です。', '11ザグリ深さ6.5はØ11、深さ6.5 mmの座ぐりです。'][q.p.mark!]!
+      : `${cls(q)}級の${q.p.size} mmは±${fmt(toleranceTable[cls(q)][[3, 6, 30, 120, 400, 1000, 2000, 4000].findIndex(l => q.p.size! <= l)]!)} mm` + (q.variant === 'judge' ? `なので、${fmt(q.p.measured!)}は${q.correct === 'pass' ? '範囲内：合格' : '範囲外：不合格'}です。` : 'です。') + '図面ごとに表題欄の等級を確認します。',
+  },
 };
 
-const choicesEn: Choices = { '+X': '+X', '-X': '−X', '+Y': '+Y', '-Y': '−Y', '+Z': '+Z', '-Z': '−Z', deep: 'Too deep (into the part)', shallow: 'Too shallow (or in the air)', larger: 'Larger', smaller: 'Smaller' };
-const choicesJa: Choices = { '+X': '+X', '-X': '−X', '+Y': '+Y', '-Y': '−Y', '+Z': '+Z', '-Z': '−Z', deep: '深すぎる（部品に食い込む）', shallow: '浅すぎる（空を切る）', larger: '大きくする', smaller: '小さくする' };
+const choicesEn: Choices = { '+X': '+X', '-X': '−X', '+Y': '+Y', '-Y': '−Y', '+Z': '+Z', '-Z': '−Z', deep: 'Too deep (into the part)', shallow: 'Too shallow (or in the air)', larger: 'Larger', smaller: 'Smaller',
+  max: 'The largest reading', min: 'The smallest reading', pass: 'Pass', fail: 'Fail', diameter: 'Diameter', radius: 'Radius', chamfer: '45° chamfer', thread: 'Thread (tapped hole)', drill: 'Drilled hole, through', counterbore: 'Counterbore with depth' };
+const choicesJa: Choices = { '+X': '+X', '-X': '−X', '+Y': '+Y', '-Y': '−Y', '+Z': '+Z', '-Z': '−Z', deep: '深すぎる（部品に食い込む）', shallow: '浅すぎる（空を切る）', larger: '大きくする', smaller: '小さくする',
+  max: '最大値', min: '最小値', pass: '合格', fail: '不合格', diameter: '直径', radius: '半径', chamfer: '45°の面取り', thread: 'ねじ（タップ穴）', drill: 'ドリル穴（貫通）', counterbore: '深さ指定の座ぐり' };
 
 export const drillsEn = {
   title: 'Drills', intro: 'Short practice questions for the roadmap lessons. Answer, say whether you were sure, then check. A confident wrong answer is the one most worth fixing.',

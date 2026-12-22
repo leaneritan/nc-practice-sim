@@ -11,6 +11,26 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
 - Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
 
+## 2026-12-23 · Study hub: drills for measuring, speeds and feeds, codes and tolerances (PR 4 of the study series)
+
+**What:** five more drills, linked from roadmap lessons 1.8–1.13 and weeks 3–6:
+- **Measuring (1.8–1.9):** read a 0.05 mm vernier caliper and a 0.01 mm micrometer from a described scale; keep the
+  largest reading for a bore and the smallest for a groove width or depth (Mitutoyo guidance quoted in the roadmap).
+- **Temperature (1.10):** growth = length × α × ΔT with α ≈ 23 × 10⁻⁶/°C (aluminium) and 11.5 × 10⁻⁶ (steel), within 3%.
+- **Speeds and feeds (1.11):** n from vc and D, vc from n and D, vf = fz × z × n, Mazatrol FR (mm/rev) × rpm = F, and a G84
+  tap's F = S × pitch (coarse pitches M3–M12). Within 2%.
+- **G and M codes (1.12):** 29 codes both ways (code → meaning, meaning → code), Fanuc-style meanings as in this simulator.
+- **Tolerances (1.13):** JIS B 0405 linear general tolerances (classes f, m, c, v; same values as ISO 2768-1, checked
+  against the Miki Pulley JIS table), range, ± value, pass/fail of a measured size, and drawing marks φ, R, C, M,
+  キリ (kiri), ザグリ深さ (zaguri fukasa).
+Choices whose text depends on the question (codes) use the optional `choice` function in `drillMessages.ts`.
+
+**How to check by hand:** 学習ハブ → ドリル → 普通公差と図面の記号 → answer 5. Try "JIS B 0405-m, 30 mm": ±0.2 (30 belongs
+to "over 6 up to 30").
+
+**Not done:** caliper and micrometer pictures (the questions describe the scales in words); 6キリ "through" and the
+M6 coarse pitch are general knowledge from the roadmap, to confirm against the shop's drawings.
+
 ## 2026-12-23 · Study hub: drills for roadmap lessons 1.4–1.7 (PR 3 of the study series)
 
 **What:** a **ドリル / Drills** tab in the study hub with four drills of 5 questions each, made fresh every round:
