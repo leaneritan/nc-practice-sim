@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // The long Mazatrol UI test takes about 4 s alone and can pass 5 s when coverage runs every file in parallel.
+    testTimeout: 15000,
     coverage: {
       provider: 'v8',
       include: ['src/nc/**/*.ts'],
