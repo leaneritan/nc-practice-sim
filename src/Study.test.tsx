@@ -54,7 +54,7 @@ describe('study hub', () => {
     expect(useStudy.getState().newToday.count).toBe(1);
     expect(screen.getByText('多品種少量')).toBeInTheDocument();
     await user.click(button(en.study.cards.show)); await user.click(button(en.study.cards.again));
-    expect(screen.getByText(en.study.cards.left(9))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`^${en.study.cards.left(9)} ·`))).toBeInTheDocument();
   });
   it('searches the word list in romaji without accents', async () => {
     const user = userEvent.setup(); render(<App />);
@@ -69,7 +69,7 @@ describe('study hub', () => {
     await user.click(button(en.study.open)); await screen.findByRole('heading', { name: en.study.title });
     const zeros = lessonRow(en.study.lessons['1.5'].title);
     await user.click(within(zeros).getByRole('button', { name: en.study.openDrill(en.study.drills.items.zeros.title) }));
-    await user.click(screen.getByRole('button', { name: `${en.study.drills.start}: ${en.study.drills.items.zeros.title}` }));
+    // The lesson's drill button opens the drill straight away, without the list's Start button.
     for (let i = 0; i < 5; i++) {
       for (const box of screen.queryAllByRole('textbox')) await user.type(box, '0');
       await user.click(screen.getByRole('radio', { name: en.study.drills.sure }));

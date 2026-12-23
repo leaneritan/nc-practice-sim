@@ -8,8 +8,23 @@ Newest first. The project brief is `AGENTS.md`; G-code and Mazatrol rules are in
 - Phases 1–6B were built with Codex (last change 22 Nov 2026). From Dec 2026 Claude builds the project.
 - Live site: nc-practice-sim.vercel.app (deploys from `main`). Each pull request gets a Vercel preview.
 - Target machine for practice: the Mazak FJV-250 style vertical machining centre (Mazatrol + EIA/ISO G-code).
-- Tests: 529 Vitest tests before the study hub work. Run `npm test` and `npm run build` before every pull request.
-- Dec 2026 study-hub pull requests are stacked: each one is based on the one before. Merge them in order.
+- Tests: 578 Vitest tests after the study hub work (529 before). Run `npm test`, `npm run test:coverage` and `npm run build` before every pull request.
+- Dec 2026 study-hub pull requests #9–#18 were merged together on Dec 23 (through #18).
+
+
+## 2026-12-23 · First full test run of the study hub (after merging #18)
+
+**What:** the packages were installed and every test ran on `main` for the first time since the study-hub work. Three
+problems were in the tests and setup only, not in the site:
+- `src/test/setup.ts` wrote to `localStorage` in every test file, but files marked `@vitest-environment node` have no
+  `localStorage`, so 13 core test files failed to start. It now seeds only when `localStorage` exists.
+- `Study.test.tsx` pressed the drill list's Start button, but a lesson's drill button opens the drill straight away; and
+  it looked for "9 left" as the whole text of a line that also shows the group and box. Both checks now match the screen.
+- With coverage on, the long Mazatrol UI test (about 4 s alone) passed the 5 s limit when all files ran at once.
+  `testTimeout` is now 15 s in `vite.config.ts`.
+
+**Result:** `npm test` 578 passed; `npm run test:coverage` 578 passed twice, all thresholds met (lines 99.2%, branches
+95.4% on `src/nc`); `npm run build` passes.
 
 ## 2026-12-23 · Practice tool length error in TOOL DATA (PR 10 of the study series)
 
